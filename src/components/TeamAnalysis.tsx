@@ -1,6 +1,9 @@
 import {useState} from 'react';
 import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
 import {runChecklist, type Checklist} from '../lib/checks';
+import type {Species} from '../lib/data';
+import {suggest} from '../lib/suggest';
+import {USAGE} from '../lib/usage';
 import {battleForm, calcStats, effectiveness, type Team} from '../lib/team';
 import {PokemonIcon} from './ui';
 
@@ -8,7 +11,15 @@ const fmt = (m: number) => (m === 0 ? '0' : m === 0.25 ? '¼' : m === 0.5 ? '½'
 const cellClass = (m: number) =>
   m === 0 ? 'imm' : m < 1 ? (m <= 0.25 ? 'res2' : 'res') : m > 1 ? (m >= 4 ? 'weak2' : 'weak') : '';
 
-export function TeamAnalysis({team, checklist, onEditChecklist}: {team: Team; checklist: Checklist; onEditChecklist: () => void}) {
+export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}: {
+  team: Team;
+  checklist: Checklist;
+  onEditChecklist: () => void;
+  onAdd: (s: Species) => void;
+  onSpeeds: () => void;
+}) {
+  const suggestions = suggest(team, checklist);
+  const full = team.members.every((m) => m.species);
   const [useMega, setUseMega] = useState(true);
   const forms = team.members
     .map((m) => ({set: m, bf: battleForm(m, useMega)}))
@@ -43,6 +54,29 @@ export function TeamAnalysis({team, checklist, onEditChecklist}: {team: Team; ch
           ))}
         </ul>
       </section>
+
+      {suggestions.length > 0 && (
+        <section className="card">
+          <h3>Sugerencias {full && <small className="muted">(para sustituir a alguno)</small>}</h3>
+          <ul className="suggestions">
+            {suggestions.map((s) => (
+              <li key={s.species.id}>
+                <PokemonIcon name={s.species.name} />
+                <div>
+                  <b>{s.species.nameEs}</b>
+                  {s.reasons.map((r, i) => <span key={i} className="good-text">✓ {r}</span>)}
+                  {s.warnings.map((w, i) => <span key={i} className="warn-text">⚠ {w}</span>)}
+                </div>
+                {!full && <button className="btn" onClick={() => onAdd(s.species)}>Añadir</button>}
+              </li>
+            ))}
+          </ul>
+          <p className="hint">
+            Según las debilidades compartidas, las comprobaciones obligatorias que fallan
+            {USAGE.available ? ' y los compañeros más habituales en el meta' : ''}. Se añaden con su set más usado.
+          </p>
+        </section>
+      )}
 
       <section className="card">
         <div className="card-head">
@@ -81,7 +115,10 @@ export function TeamAnalysis({team, checklist, onEditChecklist}: {team: Team; ch
 
       {speeds.length > 0 && (
         <section className="card">
-          <h3>Velocidades</h3>
+          <div className="card-head">
+            <h3>Velocidades</h3>
+            <button className="link-btn" onClick={onSpeeds}>Comparar con el meta →</button>
+          </div>
           <table className="speed-table">
             <thead><tr><th>Pokémon</th><th>Vel.</th><th>Viento Afín</th><th>+1</th></tr></thead>
             <tbody>

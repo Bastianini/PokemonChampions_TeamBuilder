@@ -2,14 +2,19 @@ import {useMemo, useState} from 'react';
 import {DATA, SPECIES, type Species} from './lib/data';
 import {exportTeam, importTeam} from './lib/showdown';
 import {useChecklist, useTeams} from './lib/storage';
-import {emptySet, megaFor, newTeam, setForSpecies, type PokemonSet, type Team} from './lib/team';
+import {emptySet, megaFor, newTeam, type PokemonSet, type Team} from './lib/team';
+import {commonSet} from './lib/usage';
 import {ChecklistEditor} from './components/ChecklistEditor';
+import {Calculator, calcStateFor, type CalcState} from './components/Calculator';
+import {Meta} from './components/Meta';
 import {Pokedex} from './components/Pokedex';
+import {Speeds} from './components/Speeds';
 import {SetEditor} from './components/SetEditor';
 import {TeamAnalysis} from './components/TeamAnalysis';
 import {Modal, PokemonIcon} from './components/ui';
 
-type Tab = 'team' | 'dex';
+type Tab = 'team' | 'meta' | 'calc' | 'speed' | 'dex';
+const TABS: [Tab, string][] = [['team', 'Equipo'], ['meta', 'Meta'], ['calc', 'Calculadora'], ['speed', 'Velocidades'], ['dex', 'Pokédex']];
 
 export default function App() {
   const [teams, setTeams] = useTeams();
@@ -20,6 +25,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('team');
   const [dialog, setDialog] = useState<null | 'import' | 'export' | 'checklist'>(null);
   const [sidebar, setSidebar] = useState(false);
+  const [calcL, setCalcL] = useState<CalcState | null>(null);
+  const [calcR, setCalcR] = useState<CalcState | null>(null);
 
   const team = teams.find((t) => t.id === teamId) ?? teams[0];
 
@@ -54,7 +61,8 @@ export default function App() {
     const free = team.members.findIndex((m) => !m.species);
     const target = free >= 0 ? free : slot;
     if (free < 0 && !confirm(`El equipo está lleno. ¿Sustituir a ${SPECIES[team.members[slot].species!]?.nameEs}?`)) return;
-    updateMember(target, setForSpecies(s));
+    const used = new Set(team.members.filter((_, i) => i !== target).map((m) => m.item).filter(Boolean) as string[]);
+    updateMember(target, commonSet(s, used));
     setSlot(target);
     setTab('team');
   };
@@ -65,8 +73,9 @@ export default function App() {
         <button className="icon-btn menu-btn" onClick={() => setSidebar((v) => !v)} aria-label="Equipos">☰</button>
         <h1>Champions <span>TeamBuilder</span></h1>
         <nav className="tabs">
-          <button className={tab === 'team' ? 'active' : ''} onClick={() => setTab('team')}>Equipo</button>
-          <button className={tab === 'dex' ? 'active' : ''} onClick={() => setTab('dex')}>Pokédex</button>
+          {TABS.map(([id, label]) => (
+            <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
+          ))}
         </nav>
         <span className="reg" title={`Datos del ${DATA.generatedAt}`}>{DATA.regulation}</span>
       </header>
@@ -91,6 +100,12 @@ export default function App() {
         <main className="main">
           {tab === 'dex' ? (
             <Pokedex onAdd={addFromDex} />
+          ) : tab === 'meta' ? (
+            <Meta onAddToTeam={addFromDex} onCalc={(s) => { setCalcR(calcStateFor(commonSet(s))); setTab('calc'); }} />
+          ) : tab === 'calc' ? (
+            <Calculator team={team} left={calcL} right={calcR} onLeft={setCalcL} onRight={setCalcR} />
+          ) : tab === 'speed' ? (
+            <Speeds team={team} />
           ) : (
             <>
               <div className="team-bar">
@@ -122,7 +137,10 @@ export default function App() {
                   <div className="card">
                     <SetEditor key={slot} autoOpen={openSearch} onAutoOpen={() => setOpenSearch(false)} set={team.members[slot]} onChange={(s) => updateMember(slot, s)} usedItems={usedItems} />
                     {team.members[slot].species && (
-                      <button className="link-btn danger" onClick={() => updateMember(slot, emptySet())}>Quitar del equipo</button>
+                      <div className="editor-foot">
+                        <button className="link-btn" onClick={() => { setCalcL(calcStateFor(structuredClone(team.members[slot]))); setTab('calc'); }}>Abrir en la calculadora</button>
+                        <button className="link-btn danger" onClick={() => updateMember(slot, emptySet())}>Quitar del equipo</button>
+                      </div>
                     )}
                   </div>
                   <div className="card">
@@ -135,7 +153,7 @@ export default function App() {
                     />
                   </div>
                 </div>
-                <TeamAnalysis team={team} checklist={checklist} onEditChecklist={() => setDialog('checklist')} />
+                <TeamAnalysis team={team} checklist={checklist} onEditChecklist={() => setDialog('checklist')} onAdd={addFromDex} onSpeeds={() => setTab('speed')} />
               </div>
             </>
           )}

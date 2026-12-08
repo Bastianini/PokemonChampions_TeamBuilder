@@ -124,3 +124,26 @@ Ability: Supreme Overlord
     expect(res.detail).toContain('Golpe Bajo');
   });
 });
+
+describe('sugerencias', () => {
+  it('propone Pokémon que resisten la debilidad compartida', async () => {
+    const {suggest, sharedWeaknesses} = await import('./suggest');
+    const {members} = importTeam(`Garchomp
+Ability: Rough Skin
+- Earthquake
+
+Salamence
+Ability: Intimidate
+- Dragon Claw
+
+Dragonite
+Ability: Multiscale
+- Extreme Speed`);
+    const t = newTeam();
+    t.members = [...members, ...t.members.slice(3)];
+    expect(sharedWeaknesses(t)).toContain('Ice');
+    const s = suggest(t, DEFAULT_CHECKLIST);
+    expect(s.length).toBeGreaterThan(0);
+    expect(s[0].reasons.some((r) => r.includes('Hielo'))).toBe(true);
+  });
+});

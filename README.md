@@ -13,7 +13,10 @@ Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en es
   - Aviso de objetos repetidos (Item Clause).
 - **Resumen del equipo personalizable**: por defecto comprueba Sorpresa, Intimidación, control de velocidad, respuesta a Espacio Raro, freno a prioridades, redirección, clima y megas. Puedes editar, añadir o quitar comprobaciones. Las categorías automáticas (prioridad, ataques en área, pivote, protección, control de velocidad, curación, clima, campo...) se detectan por el nombre y cuentan solas todos los movimientos de ese tipo.
 - **Tabla de debilidades** del equipo, con o sin megas, teniendo en cuenta habilidades (Levitación, Absorbe Agua, Sebo, Filtro...). Marca las debilidades compartidas.
-- **Velocidades** del equipo, con Viento Afín y a +1.
+- **Sugerencias de sinergia**: propone Pokémon que tapan las debilidades compartidas, cumplen las comprobaciones que faltan y son compañeros habituales en el meta.
+- **Meta** (tipo Pikalytics): los Pokémon más usados con sus movimientos, objetos, habilidades, repartos de puntos y compañeros habituales. Se puede añadir el set más usado al equipo con un clic.
+- **Calculadora de daño** en dobles (ataques en área ×0,75), con clima, campo, crítico, Mano Amiga, pantallas, Compiescolta, cambios de stats, estado y PS actuales. Carga Pokémon de tu equipo o del meta.
+- **Velocidades** de tu equipo intercaladas con las de los 50 más usados (con su reparto más común), con Viento Afín, ±1, Pañuelo y Espacio Raro.
 - **Pokédex** de la regulación actual: buscar por nombre, habilidad o movimiento, filtrar por tipo, ordenar por stats, y ver movimientos, habilidades y megas de cada Pokémon.
 - **Importar / exportar** en formato Pokémon Showdown. Los equipos con EVs de Escarlata/Púrpura se convierten automáticamente a puntos (252 EVs → 32 puntos).
 - Varios equipos guardados en el navegador. Funciona en ordenador y en móvil.
@@ -23,6 +26,8 @@ Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en es
 - React 19 + TypeScript + Vite
 - Datos: [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) vía [`@pkmn/dex`](https://github.com/pkmn/ps) y [`@pkmn/mods/champions`](https://github.com/pkmn/ps/tree/main/mods), y la lista de objetos de [`@smogon/calc`](https://github.com/smogon/damage-calc)
 - Nombres y descripciones en español: [PokéAPI](https://github.com/PokeAPI/pokeapi)
+- Estadísticas de uso: [Smogon](https://www.smogon.com/stats/) (combates clasificados de Pokémon Showdown)
+- Calculadora: [`@smogon/calc`](https://github.com/smogon/damage-calc) con el motor de Champions, completado con los Pokémon y objetos de la regulación actual que aún no tiene
 - Sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/) vía [`@pkmn/img`](https://github.com/pkmn/img)
 - Tests con Vitest (las stats se comparan con `@smogon/calc`)
 - Despliegue automático en GitHub Pages con GitHub Actions
@@ -37,6 +42,7 @@ npm run dev          # servidor local en http://localhost:5173
 npm test             # tests
 npm run build        # versión de producción en dist/
 npm run build-data   # regenera src/data/champions.json (p. ej. al cambiar de regulación)
+npm run fetch-usage  # descarga las estadísticas de uso de Smogon a src/data/usage.json
 ```
 
 ### Actualizar a una nueva regulación
@@ -56,8 +62,6 @@ src/components/            Interfaz: editor, análisis, Pokédex
 
 ## Hoja de ruta
 
-- [ ] Calculadora de daño (modo dobles) con `@smogon/calc`
-- [ ] Velocidades comparadas con las amenazas más usadas
 - [ ] Sincronizar equipos entre dispositivos
 - [ ] Asistente con IA para sugerencias
 
