@@ -17,13 +17,19 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Si una de las dos fuentes falla, se guarda igualmente la otra
       - run: node scripts/fetch-usage.mjs
+        continue-on-error: true
+        timeout-minutes: 8
       - run: node scripts/fetch-teams.mjs
+        continue-on-error: true
+        timeout-minutes: 10
       - name: Guardar si ha cambiado y volver a publicar
         env:
           GH_TOKEN: ${{ github.token }}

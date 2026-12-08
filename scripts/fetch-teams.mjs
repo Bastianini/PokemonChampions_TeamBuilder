@@ -38,7 +38,14 @@ function speciesId(name) {
 
 async function api(path) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(API + path, {headers: {Accept: 'application/json'}});
+    let res;
+    try {
+      res = await fetch(API + path, {headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(30_000)});
+    } catch (e) {
+      console.warn(`Sin respuesta de ${path}: ${e.message}`);
+      await sleep(2000);
+      continue;
+    }
     if (res.ok) return res.json();
     if (res.status === 429) { await sleep(5000); continue; }
     throw new Error(`${res.status} en ${path}`);

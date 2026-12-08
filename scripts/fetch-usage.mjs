@@ -21,8 +21,14 @@ const toID = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
 const champions = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'champions.json'), 'utf8'));
 
 async function get(url) {
-  const res = await fetch(url);
-  return res.ok ? res : null;
+  // Tiempo máximo por descarga, para que un servidor lento no bloquee la tarea
+  try {
+    const res = await fetch(url, {signal: AbortSignal.timeout(90_000)});
+    return res.ok ? res : null;
+  } catch (e) {
+    console.warn(`Sin respuesta de ${url}: ${e.message}`);
+    return null;
+  }
 }
 
 async function listMonths() {
@@ -48,7 +54,13 @@ async function findStats() {
       for (const cutoff of CUTOFFS) {
         const url = `${BASE}${month}/chaos/${format}-${cutoff}.json`;
         const res = await get(url);
-        if (res) return {format, month, cutoff, url, json: await res.json()};
+        if (res) {
+          try {
+            return {format, month, cutoff, url, json: await res.json()};
+          } catch (e) {
+            console.warn(`Descarga incompleta de ${url}: ${e.message}`);
+          }
+        }
       }
     }
   }
