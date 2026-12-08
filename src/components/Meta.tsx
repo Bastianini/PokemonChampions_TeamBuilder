@@ -1,9 +1,9 @@
 import {useState} from 'react';
-import {ABILITIES, ITEMS, MOVES, NATURES, SPECIES, STAT_KEYS, STAT_SHORT, toID, type Species} from '../lib/data';
-import {USAGE, usageLabel, type UsagePokemon} from '../lib/usage';
+import {ABILITIES, ITEMS, MOVES, NATURES, SPECIES, SPECIES_LIST, STAT_KEYS, STAT_SHORT, toID, type Species} from '../lib/data';
+import {USAGE, USAGE_BY_ID, usageLabel, type UsagePokemon} from '../lib/usage';
 import {ItemIcon, PokemonIcon, PokemonSprite, TypeBadge} from './ui';
 
-const pct = (n: number) => `${n.toLocaleString('es', {maximumFractionDigits: 1})} %`;
+const pct = (n: number) => `${n.toLocaleString('es', {maximumFractionDigits: n < 1 ? 2 : 1})} %`;
 
 export function Meta({onAddToTeam, onCalc}: {
   onAddToTeam: (s: Species) => void;
@@ -25,8 +25,13 @@ export function Meta({onAddToTeam, onCalc}: {
     );
   }
 
-  const list = USAGE.pokemon.filter((p) => !query || toID(SPECIES[p.id]?.nameEs).includes(toID(query)) || p.id.includes(toID(query)));
-  const current = USAGE.pokemon.find((p) => p.id === open) ?? null;
+  const q = toID(query);
+  const matches = (s: Species) => !q || toID(s.nameEs).includes(q) || s.id.includes(q) || toID(s.name).includes(q);
+  const list = USAGE.pokemon.filter((p) => SPECIES[p.id] && matches(SPECIES[p.id]));
+  // Al buscar, también los Pokémon legales que no aparecen en las estadísticas
+  const unranked = q ? SPECIES_LIST.filter((s) => !USAGE_BY_ID[s.id] && matches(s)) : [];
+  const current = USAGE_BY_ID[open ?? ''] ?? null;
+  const currentNoData = !current && open && SPECIES[open] ? SPECIES[open] : null;
 
   return (
     <div className="meta">
@@ -49,9 +54,37 @@ export function Meta({onAddToTeam, onCalc}: {
               </li>
             );
           })}
+          {unranked.map((s) => (
+            <li key={s.id} className={s.id === open ? 'active' : ''} onClick={() => setOpen(s.id)}>
+              <span className="muted rank">—</span>
+              <PokemonIcon name={s.name} />
+              <span className="meta-name">{s.nameEs}</span>
+              <span />
+              <span className="muted small num">sin datos</span>
+            </li>
+          ))}
+          {list.length + unranked.length === 0 && <li className="muted">Ningún Pokémon legal se llama así.</li>}
         </ol>
+        <p className="hint">{USAGE.pokemon.length} Pokémon con datos. Busca cualquier otro Pokémon legal por su nombre en español o inglés.</p>
       </div>
       {current && <MetaDetail p={current} onAddToTeam={onAddToTeam} onCalc={onCalc} onOpen={setOpen} />}
+      {currentNoData && (
+        <div className="meta-detail card">
+          <div className="form-top">
+            <PokemonSprite name={currentNoData.name} size={100} />
+            <div>
+              <h2>{currentNoData.nameEs}</h2>
+              <div className="types-row">{currentNoData.types.map((t) => <TypeBadge key={t} type={t} />)}</div>
+              <p className="muted">No aparece en las estadísticas de uso de este periodo (casi nadie lo usa en {usageLabel()}).</p>
+              <div className="team-actions">
+                <button className="btn primary" onClick={() => onAddToTeam(currentNoData)}>Añadir al equipo</button>
+                <button className="btn" onClick={() => onCalc(currentNoData)}>Usar en la calculadora</button>
+                <a className="btn" href={`https://www.pikalytics.com/pokedex/gen9championsvgc2026regmd/${encodeURIComponent(currentNoData.name)}`} target="_blank" rel="noreferrer">Ver en Pikalytics ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -14,7 +14,8 @@ const BASE = 'https://www.smogon.com/stats/';
 // Por orden de preferencia: regulación actual primero
 const FORMATS = (process.env.USAGE_FORMATS ?? 'gen9championsvgc2026regmd,gen9championsvgc2026regmc').split(',');
 const CUTOFFS = [1760, 1630, 1500];
-const TOP = 80;
+// Se guardan todos los Pokémon legales que aparecen (para poder buscar cualquiera en la pestaña Meta)
+const MIN_USAGE = 0;
 
 const toID = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
 const champions = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'champions.json'), 'utf8'));
@@ -69,7 +70,7 @@ for (const [name, d] of Object.entries(json.data)) {
   const total = Object.values(d.Abilities ?? {}).reduce((a, b) => a + b, 0) || 1;
   pokemon.push({
     id,
-    usage: Math.round(d.usage * 1000) / 10,
+    usage: Math.round(d.usage * 10000) / 100,
     abilities: top(d.Abilities, total, 3),
     items: top(d.Items, total, 6),
     moves: top(d.Moves, total, 10),
@@ -91,7 +92,7 @@ const usage = {
   month,
   cutoff,
   battles: json.info['number of battles'],
-  pokemon: pokemon.slice(0, TOP),
+  pokemon: pokemon.filter((p) => p.usage > MIN_USAGE),
 };
 writeFileSync(OUT, JSON.stringify(usage));
 console.log(`OK: ${usage.pokemon.length} Pokémon de ${format} (${month}, ${cutoff}+), ${usage.battles} combates`);

@@ -200,7 +200,8 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
   const setuppers = ms.filter((_, i) => teamRoleList[i].includes('setup'));
   const spreadUsers = ms.flatMap((m) => m.set.moves.filter((mv) => mv && FRIENDLY_FIRE[mv]).map((mv) => ({m, mv: mv!})));
 
-  const pool = USAGE.available ? USAGE.pokemon.map((p) => SPECIES[p.id]).filter(Boolean) : SPECIES_LIST;
+  // Candidatos: los 120 más usados (o todos si no hay datos de uso)
+  const pool = USAGE.available ? USAGE.pokemon.slice(0, 120).map((p) => SPECIES[p.id]).filter(Boolean) : SPECIES_LIST;
   const out: Suggestion[] = [];
 
   for (const s of pool) {
