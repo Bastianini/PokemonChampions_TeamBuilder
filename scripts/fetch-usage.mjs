@@ -63,10 +63,30 @@ if (!found) {
 const {format, month, cutoff, url, json} = found;
 console.log(`Usando ${url}`);
 
-const pokemon = [];
+// Las megas pueden venir con su propio nombre (p. ej. "Charizard-Mega-Y"): se suman a su forma base
+const megaToBase = {};
+for (const s of Object.values(champions.species)) for (const m of s.megas) megaToBase[m.id] = s.id;
+const addInto = (a = {}, b = {}) => { for (const [k, v] of Object.entries(b)) a[k] = (a[k] ?? 0) + v; return a; };
+const merged = {};
+let megaEntries = 0;
 for (const [name, d] of Object.entries(json.data)) {
-  const id = toID(name);
+  let id = toID(name);
+  if (megaToBase[id]) { id = megaToBase[id]; megaEntries++; }
   if (!champions.species[id]) continue; // no legal en la regulación actual
+  const m = merged[id] ??= {usage: 0, Abilities: {}, Items: {}, Moves: {}, Spreads: {}, Teammates: {}};
+  m.usage += d.usage;
+  for (const k of ['Abilities', 'Items', 'Moves', 'Spreads', 'Teammates']) addInto(m[k], d[k]);
+}
+if (megaEntries) console.log(`${megaEntries} entradas de megas sumadas a su forma base`);
+// Compañeros: también por forma base
+for (const m of Object.values(merged)) {
+  const t = {};
+  for (const [k, v] of Object.entries(m.Teammates)) { const id = megaToBase[toID(k)] ?? toID(k); t[id] = (t[id] ?? 0) + v; }
+  m.Teammates = t;
+}
+
+const pokemon = [];
+for (const [id, d] of Object.entries(merged)) {
   const total = Object.values(d.Abilities ?? {}).reduce((a, b) => a + b, 0) || 1;
   pokemon.push({
     id,
@@ -79,7 +99,7 @@ for (const [name, d] of Object.entries(json.data)) {
       const [nature, sp] = s.split(':');
       return {nature: toID(nature), sp: sp.split('/').map(Number), pct};
     }),
-    teammates: top(d.Teammates, total, 10, toID).filter(([t]) => champions.species[t]),
+    teammates: top(d.Teammates, total, 10).filter(([t]) => champions.species[t] && t !== id),
   });
 }
 pokemon.sort((a, b) => b.usage - a.usage);
