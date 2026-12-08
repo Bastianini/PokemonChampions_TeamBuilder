@@ -4,7 +4,7 @@ import {MOVES, SPECIES, TYPE_NAMES, TYPES, type Species} from './data';
 import {runChecklist, type Checklist} from './checks';
 import {ROLES, type RoleId} from './roles';
 import {sharedWeaknesses, suggest, teamRoles, teamStyle, teamThreats} from './suggest';
-import {CURRENT_TEAMS, TOUR_TEAMS, toSet, type TourTeam} from './teams';
+import {memberValue, substitutesFor} from './replace';
 import {effectiveness, type PokemonSet, type Team} from './team';
 import {commonSet} from './usage';
 
@@ -82,8 +82,6 @@ export interface Advice {
 }
 
 const typeNames = (ts: string[]) => ts.map((t) => TYPES[t]?.nameEs ?? t).join(', ');
-const names = (ids: string[]) => ids.map((id) => SPECIES[id]?.nameEs ?? id);
-const listEs = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
 
 /** Lo que empeora (y lo que mejora) al pasar de un equipo a otro */
 function diff(before: Snapshot, after: Snapshot): {pros: string[]; cons: string[]} {
@@ -104,128 +102,7 @@ function diff(before: Snapshot, after: Snapshot): {pros: string[]; cons: string[
   return {pros, cons};
 }
 
-// ---------- Basado en equipos de torneo ----------
-
-/** Set más habitual de un Pokémon dentro de un grupo de equipos de torneo */
-function setFromTeams(id: string, teams: TourTeam[], usedItems: Set<string>): PokemonSet {
-  const entries = teams.flatMap((t) => t.m.filter((m) => m.s === id));
-  if (!entries.length) return commonSet(SPECIES[id], usedItems);
-  const mode = <T,>(xs: T[]) => {
-    const c = new Map<T, number>();
-    xs.forEach((x) => c.set(x, (c.get(x) ?? 0) + 1));
-    return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([x]) => x);
-  };
-  const items = mode(entries.map((e) => e.i).filter(Boolean) as string[]);
-  const moves = mode(entries.flatMap((e) => e.mv));
-  const base = toSet({
-    s: id,
-    i: items.find((i) => !usedItems.has(i)) ?? null,
-    a: mode(entries.map((e) => e.a).filter(Boolean) as string[])[0] ?? null,
-    mv: moves.slice(0, 4),
-    n: mode(entries.map((e) => e.n).filter(Boolean) as string[])[0] ?? null,
-  });
-  return base;
-}
-
-interface Match { team: TourTeam; shared: string[] }
-
-/** Equipos top que comparten al menos `need` de estos Pokémon */
-function matches(ids: string[], need: number): Match[] {
-  const pool = CURRENT_TEAMS.length >= 30 ? CURRENT_TEAMS : TOUR_TEAMS;
-  return pool
-    .map((team) => ({team, shared: team.m.map((m) => m.s).filter((s) => ids.includes(s))}))
-    .filter((x) => x.shared.length >= need);
-}
-
-/** Con qué frecuencia aparece cada Pokémon en esos equipos (los compartidos pesan más) */
-function partnerFreq(ms: Match[], exclude: Set<string>) {
-  const count = new Map<string, number>();
-  const weight = new Map<string, number>();
-  for (const {team, shared} of ms) {
-    for (const m of team.m) {
-      if (exclude.has(m.s)) continue;
-      count.set(m.s, (count.get(m.s) ?? 0) + 1);
-      weight.set(m.s, (weight.get(m.s) ?? 0) + shared.length ** 2);
-    }
-  }
-  return {count, weight};
-}
-
-/** Los Pokémon del equipo que más aparecen en esos equipos (para nombrar el "núcleo") */
-function coreOf(ms: Match[], ids: string[]): string[] {
-  const c = new Map<string, number>();
-  ms.forEach((x) => x.shared.forEach((s) => c.set(s, (c.get(s) ?? 0) + 1)));
-  return ids.filter((id) => c.has(id)).sort((a, b) => (c.get(b) ?? 0) - (c.get(a) ?? 0)).slice(0, 3);
-}
-
-function tournamentAdvice(team: Team, checklist: Checklist, before: Snapshot): Advice[] {
-  const filled = team.members.map((m, i) => ({id: m.species!, i})).filter((x) => x.id);
-  const ids = filled.map((x) => x.id);
-  const mine = new Set(ids);
-  const out: Advice[] = [];
-  const usedBy = (slot: number) => new Set(team.members.filter((_, i) => i !== slot).map((m) => m.item).filter(Boolean) as string[]);
-  const evaluate = (slot: number, set: PokemonSet) => {
-    const next: Team = {...team, members: team.members.map((m, i) => (i === slot ? set : m))};
-    return diff(before, snapshot(next, checklist));
-  };
-
-  const emptySlot = team.members.findIndex((m) => !m.species);
-  if (emptySlot >= 0) {
-    // Huecos libres: con qué completan los equipos top que llevan tu núcleo
-    const need = Math.min(2, ids.length);
-    const ms = matches(ids, need);
-    if (ms.length < 3) return [];
-    const {count, weight} = partnerFreq(ms, mine);
-    const core = names(coreOf(ms, ids));
-    const ranked = [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-    for (const [id] of ranked) {
-      const n = count.get(id) ?? 0;
-      if (n < 2) continue;
-      const pct = Math.round((n / ms.length) * 100);
-      const teamsWith = ms.filter((x) => x.team.m.some((m) => m.s === id)).map((x) => x.team);
-      const set = setFromTeams(id, teamsWith, usedBy(emptySlot));
-      const {pros, cons} = evaluate(emptySlot, set);
-      out.push({
-        kind: 'add', slot: emptySlot, species: SPECIES[id], set, basis: 'torneos', gain: weight.get(id) ?? 0,
-        headline: `Lo llevan ${n} de los ${ms.length} equipos top (${pct} %) que tienen a ${listEs(core)}`,
-        pros: pros.slice(0, 2), cons,
-      });
-    }
-    return out;
-  }
-
-  // Equipo completo: el que menos encaja con los otros cinco y quién encaja mejor en su lugar
-  const fits = filled.map(({id, i}) => {
-    const others = ids.filter((x) => x !== id);
-    const ms = matches(others, 2);
-    const withMe = ms.filter((x) => x.team.m.some((m) => m.s === id)).length;
-    return {id, i, others, ms, pct: ms.length ? withMe / ms.length : 0, withMe};
-  }).filter((f) => f.ms.length >= 5).sort((a, b) => a.pct - b.pct);
-
-  for (const f of fits.slice(0, 2)) {
-    const {count, weight} = partnerFreq(f.ms, mine);
-    const core = names(coreOf(f.ms, f.others));
-    const ranked = [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
-    for (const [id] of ranked) {
-      const n = count.get(id) ?? 0;
-      const pct = n / f.ms.length;
-      // Solo si encaja claramente mejor que el que sale
-      if (n < 3 || pct < f.pct + 0.08) continue;
-      const teamsWith = f.ms.filter((x) => x.team.m.some((m) => m.s === id)).map((x) => x.team);
-      const set = setFromTeams(id, teamsWith, usedBy(f.i));
-      const {pros, cons} = evaluate(f.i, set);
-      out.push({
-        kind: 'swap', slot: f.i, replaces: SPECIES[f.id].nameEs, species: SPECIES[id], set, basis: 'torneos',
-        gain: (pct - f.pct) * 100,
-        headline: `En los ${f.ms.length} equipos top con ${listEs(core)}, ${SPECIES[f.id].nameEs} aparece en el ${Math.round(f.pct * 100)} % y ${SPECIES[id].nameEs} en el ${Math.round(pct * 100)} %`,
-        pros: pros.slice(0, 2), cons,
-      });
-    }
-  }
-  return out;
-}
-
-/** Si no hay equipos de torneo parecidos: sinergia de tipos, combos y roles */
+/** Huecos libres: por sinergia con lo que ya tienes (combos, tipos, roles) */
 function synergyAdvice(team: Team, checklist: Checklist, before: Snapshot): Advice[] {
   const filled = team.members.map((m, i) => ({m, i})).filter(({m}) => m.species);
   const emptySlot = team.members.findIndex((m) => !m.species);
@@ -241,9 +118,11 @@ function synergyAdvice(team: Team, checklist: Checklist, before: Snapshot): Advi
       const gain = after.score - before.score + c.score / 4;
       if (!best || gain > best.gain) {
         const {pros, cons} = diff(before, after);
-        const main = c.reasons.find((r) => r.kind === 'combo') ?? c.reasons[0];
+        // Motivo principal: el de más peso (no uno flojo como "velocidad media con Viento Afín")
+        const main = [...c.reasons].filter((r) => r.kind !== 'torneo' && r.kind !== 'meta').sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0))[0] ?? c.reasons[0];
+        const others = c.reasons.filter((r) => r !== main && r.kind !== 'meta').map((r) => r.text);
         best = {kind: emptySlot >= 0 ? 'add' : 'swap', slot: opt.slot, replaces: 'replaces' in opt ? opt.replaces : undefined,
-          species: c.species, set, basis: 'sinergia', gain, headline: main?.text ?? '', pros: pros.slice(0, 2), cons};
+          species: c.species, set, basis: 'sinergia', gain, headline: main?.text ?? '', pros: [...others.slice(0, 3), ...pros.slice(0, 1)], cons: [...c.warnings, ...cons]};
       }
     }
     if (best && best.gain > 0) out.push(best);
@@ -254,11 +133,33 @@ function synergyAdvice(team: Team, checklist: Checklist, before: Snapshot): Advi
 export function teamAdvice(input: Team, checklist: Checklist, limit = 5): Advice[] {
   // El estilo se fija al actual: si no, meter un Pokémon de clima cambiaría el estilo "automático"
   const team: Team = input.roleTarget ? input : {...input, style: teamStyle(input)};
-  if (!team.members.some((m) => m.species)) return [];
-  const before = snapshot(team, checklist);
-  const fromTournaments = tournamentAdvice(team, checklist, before);
-  const list = fromTournaments.length ? fromTournaments : synergyAdvice(team, checklist, before);
-  // Sin repetir el mismo Pokémon
+  const filled = team.members.map((m, i) => ({m, i})).filter(({m}) => m.species);
+  if (!filled.length) return [];
   const seen = new Set<string>();
-  return list.sort((a, b) => b.gain - a.gain).filter((a) => !seen.has(a.species.id) && seen.add(a.species.id)).slice(0, limit);
+  const uniq = (xs: Advice[]) => xs.sort((a, b) => b.gain - a.gain).filter((a) => !seen.has(a.species.id) && seen.add(a.species.id)).slice(0, limit);
+
+  // Con huecos libres: qué meter
+  if (filled.length < 6) {
+    const before = snapshot(team, checklist);
+    return uniq(synergyAdvice(team, checklist, before));
+  }
+
+  // Equipo completo: los que menos aportan y quién puede hacer su trabajo mejorando algo
+  const weakest = filled.map(({i}) => ({i, value: memberValue(team, i)})).sort((a, b) => a.value - b.value).slice(0, 2);
+  const out: Advice[] = [];
+  for (const w of weakest) {
+    const name = SPECIES[team.members[w.i].species!].nameEs;
+    for (const sub of substitutesFor(team, w.i, 3)) {
+      out.push({
+        kind: 'swap', slot: w.i, replaces: name, species: sub.species, set: sub.set, basis: 'sinergia',
+        gain: sub.score - w.value,
+        headline: sub.coverage >= 0.99
+          ? `Hace lo mismo que ${name}${sub.covered.length ? `: ${sub.covered.join(', ').toLowerCase()}` : ''}`
+          : `Hace un trabajo parecido al de ${name} (cubre el ${Math.round(sub.coverage * 100)} %)`,
+        pros: [...sub.gains.slice(0, 3), ...(sub.pairs.length ? [`Se juega con ${sub.pairs.join(', ')}`] : [])],
+        cons: [...sub.warnings, ...(sub.notCovered.length ? [`No cubre: ${sub.notCovered.join(', ').toLowerCase()}`] : [])],
+      });
+    }
+  }
+  return uniq(out);
 }

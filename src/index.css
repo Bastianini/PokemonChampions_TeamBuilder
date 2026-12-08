@@ -415,3 +415,18 @@ a.btn { text-decoration: none; display: inline-block; }
 .role-table tr.missing td { color: var(--muted); }
 .role-table tr.missing-key td:first-child { color: var(--bad); font-weight: 700; }
 .headline { font-size: 13px; color: var(--text); margin-bottom: 2px; }
+
+.jobs { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; }
+.jobs li { display: flex; gap: 6px; align-items: baseline; font-size: 13px; }
+.k-job-rol { background: #3d3566; }
+.k-job-rasgo { background: var(--line); }
+.k-job-ataque { background: #6b2f2f; }
+.k-job-defensa { background: #2f5a3d; }
+.k-job-combo { background: #6b5a23; }
+.cover { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+.cover.full { background: rgba(76,195,138,.25); color: var(--good); }
+.cover.part { background: rgba(242,193,78,.18); color: var(--accent); }
+.partial { color: var(--accent); font-size: 13px; }
+.link-btn.left { text-align: left; margin-top: 2px; }
+.editor-foot { gap: 14px; }
+.editor-foot .link-btn.danger { margin-left: auto; }

@@ -7,14 +7,14 @@ import {USAGE, USAGE_BY_ID, commonSet} from './usage';
 
 // ---------- Utilidades ----------
 
-interface Member {
+export interface Member {
   set: PokemonSet;
   form: SpeciesBase;
   ability: string | null;
   name: string;
 }
 
-const membersOf = (team: Team): Member[] =>
+export const membersOf = (team: Team): Member[] =>
   team.members.filter((m) => m.species).map((set) => {
     const bf = battleForm(set, true)!;
     return {set, form: bf.form, ability: bf.ability, name: bf.isMega ? bf.form.nameEs : SPECIES[set.species!].nameEs};
@@ -52,6 +52,12 @@ export function teamStyle(team: Team): string {
   if (team.style && team.style !== 'auto') return team.style;
   const sets = team.members.filter((m) => m.species);
   return sets.length ? archetypeOf(sets) : 'balance';
+}
+
+/** Estadísticas del estilo efectivo del equipo */
+export function styleOfTeam(team: Team) {
+  const id = teamStyle(team);
+  return styleStats().find((s) => s.id === id) ?? styleStats()[0];
 }
 
 /** Roles que debería tener el equipo según su estilo (de los equipos de torneo si hay datos) */
@@ -213,10 +219,97 @@ function abuses(set: PokemonSet, form: SpeciesBase, ability: string | null, kind
   return null;
 }
 
+// ---------- Combos con el resto del equipo ----------
+
+export interface Combo {
+  /** Clave estable del combo (para saber si un sustituto lo mantiene) */
+  key: string;
+  text: string;
+  score: number;
+}
+
+/** Combos de un Pokémon (set + forma + habilidad) con los demás miembros (`rest`) */
+export function combosWith(set: PokemonSet, form: SpeciesBase, ability: string | null, rest: Member[]): {combos: Combo[]; clashes: string[]} {
+  const combos: Combo[] = [];
+  const clashes: string[] = [];
+  const roles = rolesOf(set, form, ability);
+  const restRoles = rest.map((m) => rolesOf(m.set, m.form, m.ability));
+
+  const teamWeather = new Map<string, string>();
+  const teamTerrain = new Map<string, string>();
+  rest.forEach((m) => {
+    weatherOf(m).forEach((w) => teamWeather.set(w, m.name));
+    terrainOf(m).forEach((t) => teamTerrain.set(t, m.name));
+  });
+  const myWeather = weatherOf({set, ability});
+  const myTerrain = terrainOf({set, ability});
+
+  for (const [w, who] of teamWeather) {
+    if (myWeather.includes(w)) continue;
+    const strong = abuses(set, form, ability, 'weather', w, false);
+    const how = strong ?? abuses(set, form, ability, 'weather', w);
+    if (how) combos.push({key: `abusa-clima:${w}`, text: `Aprovecha ${WEATHER_NAME[w]} de ${who} (${how})`, score: strong ? 3 : 1});
+  }
+  for (const w of myWeather) {
+    const abusers = rest.filter((m) => !weatherOf(m).includes(w) && abuses(m.set, m.form, m.ability, 'weather', w, false));
+    if (abusers.length && !teamWeather.has(w)) combos.push({key: `pone-clima:${w}`, text: `Pone ${WEATHER_NAME[w]} para ${abusers.map((m) => m.name).join(', ')}`, score: 3});
+    const clash = [...teamWeather.keys()].find((x) => x !== w);
+    if (clash) clashes.push(`Su clima choca con ${WEATHER_NAME[clash]} de ${teamWeather.get(clash)}`);
+  }
+  for (const [t, who] of teamTerrain) {
+    const how = abuses(set, form, ability, 'terrain', t);
+    if (how) combos.push({key: `abusa-campo:${t}`, text: `Aprovecha el ${TERRAIN_NAME[t]} de ${who} (${how})`, score: 2.5});
+  }
+  for (const t of myTerrain) {
+    const abusers = rest.filter((m) => abuses(m.set, m.form, m.ability, 'terrain', t));
+    if (abusers.length && !teamTerrain.has(t)) combos.push({key: `pone-campo:${t}`, text: `Pone ${TERRAIN_NAME[t]} para ${abusers.map((m) => m.name).join(', ')}`, score: 2.5});
+  }
+
+  const trSetter = rest.find((_, i) => restRoles[i].includes('trickroom'));
+  const slowHitters = rest.filter((_, i) => restRoles[i].includes('slow') && (restRoles[i].includes('physical') || restRoles[i].includes('special')));
+  const hitter = roles.includes('physical') || roles.includes('special');
+  if (trSetter && roles.includes('slow') && hitter) {
+    combos.push({key: 'lento-er', text: `Atacante lento: se mueve primero con el Espacio Raro de ${trSetter.name}`, score: 3});
+  }
+  if (slowHitters.length >= 1 && roles.includes('trickroom') && !trSetter) {
+    combos.push({key: 'pone-er', text: `Pone Espacio Raro para ${slowHitters.map((m) => m.name).join(', ')}`, score: 3});
+  }
+  const tailwind = rest.find((m) => m.set.moves.includes('tailwind'));
+  if (tailwind && !roles.includes('fast') && !roles.includes('slow') && hitter) {
+    combos.push({key: 'medio-va', text: `Velocidad media que dobla con el Viento Afín de ${tailwind.name}`, score: 1.5});
+  }
+  const fastHitters = rest.filter((_, i) => !restRoles[i].includes('fast') && !restRoles[i].includes('slow') && (restRoles[i].includes('physical') || restRoles[i].includes('special')));
+  if (set.moves.includes('tailwind') && !tailwind && fastHitters.length >= 2) {
+    combos.push({key: 'pone-va', text: `Pone Viento Afín para ${fastHitters.map((m) => m.name).join(', ')}`, score: 2});
+  }
+  const enablers = rest.filter((_, i) => restRoles[i].includes('fakeout') || restRoles[i].includes('redirect'));
+  const setuppers = rest.filter((_, i) => restRoles[i].includes('setup'));
+  if (enablers.length && roles.includes('setup')) {
+    combos.push({key: 'setup-protegido', text: `Sube stats protegido por ${enablers.map((m) => m.name).join(', ')} (Sorpresa/redirección)`, score: 2});
+  }
+  if (setuppers.length && (roles.includes('redirect') || roles.includes('fakeout'))) {
+    combos.push({key: 'protege-setup', text: `Protege a ${setuppers.map((m) => m.name).join(', ')} mientras sube stats`, score: 2});
+  }
+  // Ataques en área que golpean al aliado: inmunidad en ambos sentidos
+  for (const m of rest) {
+    for (const mv of m.set.moves) {
+      if (mv && FRIENDLY_FIRE[mv] && FRIENDLY_FIRE[mv](form.types, ability)) {
+        combos.push({key: `inmune:${mv}`, text: `Inmune al ${MOVES[mv].nameEs} de ${m.name}: puede usarlo sin dañarle`, score: 2});
+      }
+    }
+  }
+  for (const mv of set.moves) {
+    if (!mv || !FRIENDLY_FIRE[mv]) continue;
+    const immune = rest.filter((m) => FRIENDLY_FIRE[mv](m.form.types, m.ability));
+    if (immune.length) combos.push({key: `area-segura:${mv}`, text: `Su ${MOVES[mv].nameEs} no daña a ${immune.map((m) => m.name).join(', ')}`, score: 1.5});
+  }
+  return {combos, clashes};
+}
+
 // ---------- Sugerencias ----------
 
 export type ReasonKind = 'rol' | 'cobertura' | 'combo' | 'defensa' | 'meta' | 'torneo';
-export interface Reason { kind: ReasonKind; text: string }
+export interface Reason { kind: ReasonKind; text: string; weight?: number }
 
 export interface Suggestion {
   species: Species;
@@ -234,27 +327,7 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
   const {missing} = teamRoles(team);
   const threats = teamThreats(team);
   const dangers = sharedWeaknesses(team);
-  const teamRoleList = ms.map((m) => rolesOf(m.set, m.form, m.ability));
   const usedItems = new Set(ms.map((m) => m.set.item).filter(Boolean) as string[]);
-
-  // Clima y campo del equipo, y quién los aprovecha
-  const teamWeather = new Map<string, string>(); // clima → quién lo pone
-  const teamTerrain = new Map<string, string>();
-  ms.forEach((m) => {
-    weatherOf(m).forEach((w) => teamWeather.set(w, m.name));
-    terrainOf(m).forEach((t) => teamTerrain.set(t, m.name));
-  });
-  const weatherAbusersInTeam = new Set<string>();
-  for (const w of Object.keys(WEATHER_ABUSERS)) if (ms.some((m) => abuses(m.set, m.form, m.ability, 'weather', w, false) && !weatherOf(m).includes(w))) weatherAbusersInTeam.add(w);
-  const terrainAbusersInTeam = new Set<string>();
-  for (const t of Object.keys(TERRAIN_ABUSERS)) if (ms.some((m) => abuses(m.set, m.form, m.ability, 'terrain', t))) terrainAbusersInTeam.add(t);
-
-  const trSetter = ms.find((_, i) => teamRoleList[i].includes('trickroom'));
-  const slowHitters = ms.filter((_, i) => teamRoleList[i].includes('slow') && (teamRoleList[i].includes('physical') || teamRoleList[i].includes('special')));
-  const tailwind = ms.find((m) => m.set.moves.includes('tailwind'));
-  const enablers = ms.filter((_, i) => teamRoleList[i].includes('fakeout') || teamRoleList[i].includes('redirect'));
-  const setuppers = ms.filter((_, i) => teamRoleList[i].includes('setup'));
-  const spreadUsers = ms.flatMap((m) => m.set.moves.filter((mv) => mv && FRIENDLY_FIRE[mv]).map((mv) => ({m, mv: mv!})));
 
   // Candidatos: los 120 más usados (o todos si no hay datos de uso)
   const pool = USAGE.available ? USAGE.pokemon.slice(0, 120).map((p) => SPECIES[p.id]).filter(Boolean) : SPECIES_LIST;
@@ -275,7 +348,7 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
     const fills = roles.filter((r) => missing.includes(r) || (r === 'trickroom' && missing.includes('speed')));
     if (fills.length) {
       score += fills.length * 3;
-      reasons.push({kind: 'rol', text: `Aporta lo que falta: ${fills.map((r) => ROLES[r].label).join(', ')}`});
+      reasons.push({kind: 'rol', text: `Aporta lo que falta: ${fills.map((r) => ROLES[r].label).join(', ')}`, weight: fills.length * 3});
     }
 
     // 2. Cobertura: pega supereficaz a amenazas que el equipo no cubre
@@ -283,49 +356,14 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
       const covered = threats.map((t) => ({t, hit: bestHit(set, t.form, null)})).filter(({hit}) => hit.best > 1);
       if (covered.length) {
         score += covered.length * 2;
-        reasons.push({kind: 'cobertura', text: `Pega supereficaz a amenazas que no cubres: ${covered.map(({t, hit}) => `${t.form.nameEs} (${MOVES[hit.move]?.nameEs})`).join(', ')}`});
+        reasons.push({kind: 'cobertura', text: `Pega supereficaz a amenazas que no cubres: ${covered.map(({t, hit}) => `${t.form.nameEs} (${MOVES[hit.move]?.nameEs})`).join(', ')}`, weight: covered.length * 2});
       }
     }
 
-    // 3. Combos
-    for (const [w, who] of teamWeather) {
-      if (weatherOf({set, ability}).includes(w)) continue;
-      const strong = abuses(set, form, ability, 'weather', w, false);
-      const how = strong ?? abuses(set, form, ability, 'weather', w);
-      if (how) { score += strong ? 3 : 1; reasons.push({kind: 'combo', text: `Aprovecha ${WEATHER_NAME[w]} de ${who} (${how})`}); }
-    }
-    for (const w of weatherOf({set, ability})) {
-      if (weatherAbusersInTeam.has(w) && !teamWeather.has(w)) { score += 3; reasons.push({kind: 'combo', text: `Pone ${WEATHER_NAME[w]}, que tu equipo aprovecha`}); }
-      const clash = [...teamWeather.keys()].find((x) => x !== w);
-      if (clash) warnings.push(`Su clima choca con ${WEATHER_NAME[clash]} de ${teamWeather.get(clash)}`);
-    }
-    for (const [t, who] of teamTerrain) {
-      const how = abuses(set, form, ability, 'terrain', t);
-      if (how) { score += 2.5; reasons.push({kind: 'combo', text: `Aprovecha el ${TERRAIN_NAME[t]} de ${who} (${how})`}); }
-    }
-    for (const t of terrainOf({set, ability})) {
-      if (terrainAbusersInTeam.has(t) && !teamTerrain.has(t)) { score += 2.5; reasons.push({kind: 'combo', text: `Pone ${TERRAIN_NAME[t]}, que tu equipo aprovecha`}); }
-    }
-    if (trSetter && roles.includes('slow') && (roles.includes('physical') || roles.includes('special'))) {
-      score += 3; reasons.push({kind: 'combo', text: `Atacante lento: se mueve primero con el Espacio Raro de ${trSetter.name}`});
-    }
-    if (!trSetter && slowHitters.length >= 2 && roles.includes('trickroom')) {
-      score += 3; reasons.push({kind: 'combo', text: `Pone Espacio Raro para tus atacantes lentos (${slowHitters.map((m) => m.name).join(', ')})`});
-    }
-    if (tailwind && !roles.includes('fast') && !roles.includes('slow') && (roles.includes('physical') || roles.includes('special'))) {
-      score += 1.5; reasons.push({kind: 'combo', text: `Velocidad media que dobla con el Viento Afín de ${tailwind.name}`});
-    }
-    if (enablers.length && roles.includes('setup')) {
-      score += 2; reasons.push({kind: 'combo', text: `Sube stats protegido por ${enablers.map((m) => m.name).join(', ')} (Sorpresa/redirección)`});
-    }
-    if (setuppers.length && (roles.includes('redirect') || roles.includes('fakeout'))) {
-      score += 2; reasons.push({kind: 'combo', text: `Protege a ${setuppers.map((m) => m.name).join(', ')} mientras sube stats`});
-    }
-    for (const {m, mv} of spreadUsers) {
-      if (FRIENDLY_FIRE[mv](form.types, ability)) {
-        score += 2; reasons.push({kind: 'combo', text: `Inmune al ${MOVES[mv].nameEs} de ${m.name}: puede usarlo sin dañarle`});
-      }
-    }
+    // 3. Combos con el equipo
+    const {combos, clashes} = combosWith(set, form, ability, ms);
+    for (const c of combos) { score += c.score; reasons.push({kind: 'combo', text: c.text, weight: c.score}); }
+    warnings.push(...clashes);
 
     // 4. Núcleo defensivo: cubre tus debilidades y el equipo cubre las suyas
     const resists = dangers.filter((t) => effectiveness(t, form.types, ability) < 1);
@@ -336,6 +374,7 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
       const backed = ownWeak.length && coveredWeak.length === ownWeak.length;
       if (backed) score += 1.5;
       reasons.push({
+        weight: resists.length * 2 + (backed ? 1.5 : 0),
         kind: 'defensa',
         text: `Resiste ${resists.map((t) => TYPES[t].nameEs).join(', ')} (tu debilidad compartida)` +
           (backed ? `, y tu equipo resiste todas sus debilidades (${ownWeak.map((t) => TYPES[t].nameEs).join(', ')})` : ''),
@@ -357,7 +396,7 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
     // 6. Va junto a los tuyos en equipos de torneo que quedaron arriba
     const tp = tournamentPartners(team, s.id);
     if (tp.count >= 2) {
-      score += Math.min(6, tp.count / 2);
+      score += Math.min(2, tp.count / 5); // solo desempate: no debe arrastrar hacia equipos concretos
       reasons.push({kind: 'torneo', text: `En ${tp.count} equipos de torneo top junto a ${tp.with.join(', ')}`});
     }
 

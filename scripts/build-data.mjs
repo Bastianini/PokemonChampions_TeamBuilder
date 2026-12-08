@@ -141,6 +141,9 @@ function speciesEntry(s) {
 for (const s of selectable) {
   const entry = speciesEntry(s);
   entry.moves = await learnsetFor(s);
+  // Formas que cambian solas en combate y con las que realmente pelea (Palafin → Heroica)
+  const combatForm = allLegal.find((f) => f.battleOnly && toID(f.battleOnly) === s.id && f.requiredAbility && toID(f.requiredAbility) === 'zerotohero');
+  if (combatForm) entry.combatStats = Object.fromEntries(statKeys.map((k) => [k, combatForm.baseStats[k]]));
   entry.moves.forEach((m) => usedMoves.add(m));
   // Megaevoluciones disponibles para esta especie
   entry.megas = allLegal

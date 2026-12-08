@@ -78,7 +78,8 @@ export function rolesOf(set: PokemonSet, form?: SpeciesBase, ability?: string | 
 
   const phys = moves.filter((m) => m.category === 'Physical' && m.basePower > 0 && m.id !== 'fakeout').length;
   const spec = moves.filter((m) => m.category === 'Special' && m.basePower > 0).length;
-  const bs = f.baseStats;
+  // Si cambia sola de forma en combate (Palafin → Heroica), cuentan las stats de esa forma
+  const bs = (f as {combatStats?: typeof f.baseStats}).combatStats ?? f.baseStats;
   if (phys >= 2 && bs.atk >= 95) roles.add('physical');
   if (spec >= 2 && bs.spa >= 95) roles.add('special');
   if (bs.spe >= 100) roles.add('fast');

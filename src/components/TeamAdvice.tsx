@@ -8,10 +8,12 @@ import {CURRENT_TEAMS, TEAMS, similarTeams, toSet} from '../lib/teams';
 import {SPECIES} from '../lib/data';
 import {PokemonIcon} from './ui';
 
-export function AdviceCard({team, checklist, onApply}: {
+export function AdviceCard({team, checklist, onApply, onMore}: {
   team: Team;
   checklist: Checklist;
   onApply: (slot: number, set: PokemonSet) => void;
+  /** Abrir la ventana de sustitutos de ese hueco */
+  onMore: (slot: number) => void;
 }) {
   const advice = useMemo(() => teamAdvice(team, checklist), [team, checklist]);
   const filled = team.members.filter((m) => m.species).length;
@@ -36,6 +38,7 @@ export function AdviceCard({team, checklist, onApply}: {
                 <span className="headline">{a.headline}</span>
                 {a.pros.map((p, i) => <span key={i} className="pro">✓ {p}</span>)}
                 {a.cons.map((c, i) => <span key={i} className="con">⚠ {c}</span>)}
+                {a.kind === 'swap' && <button className="link-btn left" onClick={() => onMore(a.slot)}>Ver qué aporta {a.replaces} y más sustitutos</button>}
               </div>
               <button className="btn" onClick={() => onApply(a.slot, structuredClone(a.set))}>Aplicar</button>
             </li>
@@ -43,9 +46,10 @@ export function AdviceCard({team, checklist, onApply}: {
         </ul>
       )}
       <p className="hint">
-        {advice[0]?.basis === 'sinergia'
-          ? `No hay suficientes equipos de torneo con tus Pokémon, así que se basa en combos, tipos y roles${USAGE.available ? ' (con el set más habitual de cada Pokémon)' : ''}.`
-          : 'Basado en equipos que quedaron arriba en torneos: con qué completan tu núcleo o quién encaja mejor con el resto de tu equipo. Al aplicar, se usa el set que llevan en esos equipos. Los avisos (⚠) son lo que empeora con el cambio.'}
+        {advice[0]?.kind === 'swap'
+          ? 'Busca a los que menos aportan al equipo y propone quien haga un trabajo parecido mejorando algo, sin tener que cambiar a otro. En cada Pokémon tienes "Buscar sustituto" para elegir tú a quién cambiar.'
+          : 'Según la sinergia con los que ya tienes: combos, debilidades que tapa, amenazas que cubre y roles que faltan.'}
+        {USAGE.available ? ' Se aplica con el set más habitual de cada Pokémon.' : ''} Los avisos (⚠) son lo que empeora con el cambio.
       </p>
     </section>
   );

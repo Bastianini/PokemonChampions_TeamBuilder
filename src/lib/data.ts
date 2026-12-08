@@ -30,6 +30,8 @@ export interface Mega extends SpeciesBase {
 export interface Species extends SpeciesBase {
   moves: string[];
   megas: Mega[];
+  /** Stats de la forma con la que pelea si cambia sola en combate (Palafin Heroica) */
+  combatStats?: Stats;
 }
 export interface Move {
   id: string;

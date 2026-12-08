@@ -9,6 +9,7 @@ import {Calculator, calcStateFor, type CalcState} from './components/Calculator'
 import {Meta} from './components/Meta';
 import {Pokedex} from './components/Pokedex';
 import {Speeds} from './components/Speeds';
+import {SubstituteDialog} from './components/SubstituteDialog';
 import {SetEditor} from './components/SetEditor';
 import {AdviceCard, CoverageCard, SimilarTeamsCard} from './components/TeamAdvice';
 import {TeamAnalysis} from './components/TeamAnalysis';
@@ -24,7 +25,7 @@ export default function App() {
   const [slot, setSlot] = useState(0);
   const [openSearch, setOpenSearch] = useState(false);
   const [tab, setTab] = useState<Tab>('team');
-  const [dialog, setDialog] = useState<null | 'import' | 'export' | 'checklist'>(null);
+  const [dialog, setDialog] = useState<null | 'import' | 'export' | 'checklist' | 'substitute'>(null);
   const [sidebar, setSidebar] = useState(false);
   const [calcL, setCalcL] = useState<CalcState | null>(null);
   const [calcR, setCalcR] = useState<CalcState | null>(null);
@@ -140,11 +141,13 @@ export default function App() {
                     {team.members[slot].species && (
                       <div className="editor-foot">
                         <button className="link-btn" onClick={() => { setCalcL(calcStateFor(structuredClone(team.members[slot]))); setTab('calc'); }}>Abrir en la calculadora</button>
+                        <button className="link-btn" onClick={() => setDialog('substitute')}>Buscar sustituto</button>
                         <button className="link-btn danger" onClick={() => updateMember(slot, emptySet())}>Quitar del equipo</button>
                       </div>
                     )}
                   </div>
-                  <AdviceCard team={team} checklist={checklist} onApply={(i, set) => { updateMember(i, set); setSlot(i); }} />
+                  <AdviceCard team={team} checklist={checklist} onApply={(i, set) => { updateMember(i, set); setSlot(i); }}
+                    onMore={(i) => { setSlot(i); setDialog('substitute'); }} />
                   <CoverageCard team={team} />
                   <SimilarTeamsCard team={team} onLoad={(name, sets) => addTeam({...newTeam(name), members: [...sets, ...Array.from({length: Math.max(0, 6 - sets.length)}, emptySet)].slice(0, 6)})} />
                   <div className="card">
@@ -164,6 +167,9 @@ export default function App() {
         </main>
       </div>
 
+      {dialog === 'substitute' && team.members[slot].species && (
+        <SubstituteDialog team={team} index={slot} onClose={() => setDialog(null)} onApply={(set) => { updateMember(slot, set); setDialog(null); }} />
+      )}
       {dialog === 'checklist' && <ChecklistEditor list={checklist} onChange={setChecklist} onClose={() => setDialog(null)} />}
       {dialog === 'export' && <ExportDialog team={team} onClose={() => setDialog(null)} />}
       {dialog === 'import' && (

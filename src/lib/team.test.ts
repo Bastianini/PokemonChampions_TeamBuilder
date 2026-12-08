@@ -257,3 +257,76 @@ Ability: Snow Warning
     expect(withRule.filter((c) => c.auto && c.label === 'Prioridad')).toHaveLength(0);
   });
 });
+
+describe('sustituciones', () => {
+  const MARCOS = `Heatran @ Heatranite
+Ability: Flash Fire
+- Heat Wave
+- Earth Power
+- Protect
+- Flash Cannon
+
+Latias @ Latiasite
+Ability: Levitate
+- Draco Meteor
+- Tailwind
+- Protect
+- Psychic
+
+Rillaboom @ Miracle Seed
+Ability: Grassy Surge
+- Fake Out
+- Grassy Glide
+- Wood Hammer
+- U-turn
+
+Palafin @ Mystic Water
+Ability: Zero to Hero
+- Jet Punch
+- Wave Crash
+- Close Combat
+- Protect
+
+Terrakion @ Life Orb
+Ability: Justified
+- Rock Slide
+- Close Combat
+- Protect
+- Stone Edge
+
+Maushold-Four @ Wide Lens
+Ability: Friend Guard
+- Follow Me
+- Population Bomb
+- Protect
+- Helping Hand`;
+
+  it('sabe qué aporta cada miembro', async () => {
+    const {memberJobs} = await import('./replace');
+    const t = newTeam();
+    t.members = importTeam(MARCOS).members;
+    expect(memberJobs(t, 5).map((j) => j.key)).toContain('rol:redirect'); // Maushold: Señuelo
+    expect(memberJobs(t, 2).map((j) => j.key)).toContain('rol:fakeout'); // Rillaboom: Sorpresa
+  });
+
+  it('los sustitutos hacen un trabajo parecido y mejoran algo', async () => {
+    const {substitutesFor} = await import('./replace');
+    const t = newTeam();
+    t.members = importTeam(MARCOS).members;
+    const subs = substitutesFor(t, 5);
+    expect(subs.length).toBeGreaterThan(0);
+    for (const s of subs) {
+      expect(s.coverage).toBeGreaterThanOrEqual(0.5);
+      expect(s.species.id).not.toBe('maushold');
+    }
+  });
+
+  it('Palafin cuenta como atacante físico (forma Heroica)', async () => {
+    const {rolesOf} = await import('./roles');
+    const [palafin] = importTeam(`Palafin
+Ability: Zero to Hero
+- Jet Punch
+- Wave Crash`).members;
+    expect(rolesOf(palafin)).toContain('physical');
+  });
+});
