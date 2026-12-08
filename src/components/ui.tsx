@@ -57,7 +57,7 @@ export interface Option {
 
 /** Desplegable con buscador y teclado */
 export function SearchSelect({
-  value, options, onChange, placeholder, allowClear, renderValue,
+  value, options, onChange, placeholder, allowClear, renderValue, autoOpen, onAutoOpen,
 }: {
   value: string | null;
   options: Option[];
@@ -65,6 +65,9 @@ export function SearchSelect({
   placeholder?: string;
   allowClear?: boolean;
   renderValue?: (o: Option) => ReactNode;
+  /** Si es true, se abre el buscador con el cursor listo para escribir y se avisa con onAutoOpen */
+  autoOpen?: boolean;
+  onAutoOpen?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -103,15 +106,28 @@ export function SearchSelect({
     setQuery('');
   };
 
-  const openList = () => {
+  const openList = (initial = '') => {
     setOpen(true);
-    setActive(Math.max(0, options.findIndex((o) => o.value === value)));
+    setQuery(initial);
+    setActive(initial ? 0 : Math.max(0, options.findIndex((o) => o.value === value)));
     setTimeout(() => inputRef.current?.focus(), 0);
   };
 
+  useEffect(() => {
+    if (!autoOpen) return;
+    openList();
+    onAutoOpen?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpen]);
+
   return (
     <div className="ss" ref={boxRef}>
-      <button type="button" className={`ss-trigger${selected ? '' : ' empty'}`} onClick={() => (open ? setOpen(false) : openList())}>
+      <button type="button" className={`ss-trigger${selected ? '' : ' empty'}`} onClick={() => (open ? setOpen(false) : openList())}
+        onKeyDown={(e) => {
+          // Empezar a escribir sobre el campo abre el buscador con esa letra
+          if (!open && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openList(e.key); }
+          else if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) { e.preventDefault(); openList(); }
+        }}>
         {selected ? (renderValue ? renderValue(selected) : <>{selected.left}<span className="ss-value">{selected.label}</span></>) : <span className="ss-value">{placeholder ?? 'Elegir...'}</span>}
         <span className="ss-caret">▾</span>
       </button>
@@ -119,6 +135,7 @@ export function SearchSelect({
         <div className="ss-pop">
           <input
             ref={inputRef}
+            autoFocus
             className="ss-input"
             value={query}
             placeholder="Buscar..."

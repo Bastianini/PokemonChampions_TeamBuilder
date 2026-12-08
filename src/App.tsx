@@ -14,6 +14,7 @@ export default function App() {
   const [teams, setTeams] = useTeams();
   const [teamId, setTeamId] = useState(teams[0].id);
   const [slot, setSlot] = useState(0);
+  const [openSearch, setOpenSearch] = useState(false);
   const [tab, setTab] = useState<Tab>('team');
   const [dialog, setDialog] = useState<null | 'import' | 'export'>(null);
   const [sidebar, setSidebar] = useState(false);
@@ -103,7 +104,11 @@ export default function App() {
                 {team.members.map((m, i) => {
                   const s = m.species ? SPECIES[m.species] : null;
                   return (
-                    <button key={i} className={`slot${i === slot ? ' active' : ''}${s ? '' : ' empty'}`} onClick={() => setSlot(i)}>
+                    <button key={i} className={`slot${i === slot ? ' active' : ''}${s ? '' : ' empty'}`} onClick={() => {
+                      // Hueco vacío, o pulsar otra vez el ya elegido: abrir el buscador para escribir directamente
+                      setOpenSearch(!s || i === slot);
+                      setSlot(i);
+                    }}>
                       {s ? <><PokemonIcon name={s.name} /><span>{s.nameEs}</span>{megaFor(m) && <small className="mega-tag">M</small>}</> : <span>+ Hueco {i + 1}</span>}
                     </button>
                   );
@@ -113,7 +118,7 @@ export default function App() {
               <div className="team-grid">
                 <div>
                   <div className="card">
-                    <SetEditor set={team.members[slot]} onChange={(s) => updateMember(slot, s)} usedItems={usedItems} />
+                    <SetEditor key={slot} autoOpen={openSearch} onAutoOpen={() => setOpenSearch(false)} set={team.members[slot]} onChange={(s) => updateMember(slot, s)} usedItems={usedItems} />
                     {team.members[slot].species && (
                       <button className="link-btn danger" onClick={() => updateMember(slot, emptySet())}>Quitar del equipo</button>
                     )}

@@ -26,12 +26,15 @@ const NATURE_OPTIONS: Option[] = NATURES.map((n) => ({
 }));
 
 export function SetEditor({
-  set, onChange, usedItems,
+  set, onChange, usedItems, autoOpen, onAutoOpen,
 }: {
   set: PokemonSet;
   onChange: (s: PokemonSet) => void;
   /** Objetos que ya llevan otros miembros del equipo */
   usedItems: Set<string>;
+  /** Abre el buscador de Pokémon (al pulsar un hueco) */
+  autoOpen?: boolean;
+  onAutoOpen?: () => void;
 }) {
   const species = set.species ? SPECIES[set.species] : null;
   const mega = megaFor(set);
@@ -82,7 +85,7 @@ export function SetEditor({
     return (
       <div className="set-editor empty-slot">
         <p>Hueco libre. Elige un Pokémon:</p>
-        <SearchSelect value={null} options={SPECIES_OPTIONS} placeholder="Buscar Pokémon..." onChange={(id) => id && onChange(setForSpecies(SPECIES[id]))} />
+        <SearchSelect value={null} options={SPECIES_OPTIONS} placeholder="Buscar Pokémon..." autoOpen={autoOpen} onAutoOpen={onAutoOpen} onChange={(id) => id && onChange(setForSpecies(SPECIES[id]))} />
       </div>
     );
   }
@@ -115,6 +118,7 @@ export function SetEditor({
           <SearchSelect
             value={species.id}
             options={SPECIES_OPTIONS}
+            autoOpen={autoOpen} onAutoOpen={onAutoOpen}
             onChange={(id) => id && id !== species.id && onChange(setForSpecies(SPECIES[id]))}
           />
           <div className="types-row">
