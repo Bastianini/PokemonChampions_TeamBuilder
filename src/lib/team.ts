@@ -21,6 +21,9 @@ export interface Team {
   members: PokemonSet[];
   notes: string;
   updatedAt: number;
+  /** Estilo del equipo (balance, Espacio Raro...) y roles que debería tener */
+  style?: string;
+  roleTarget?: string[];
 }
 
 export const emptySP = (): Stats => ({hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0});

@@ -153,7 +153,7 @@ export default function App() {
                     />
                   </div>
                 </div>
-                <TeamAnalysis team={team} checklist={checklist} onEditChecklist={() => setDialog('checklist')} onAdd={addFromDex} onSpeeds={() => setTab('speed')} />
+                <TeamAnalysis team={team} checklist={checklist} onEditChecklist={() => setDialog('checklist')} onAdd={addFromDex} onSpeeds={() => setTab('speed')} onUpdateTeam={updateTeam} />
               </div>
             </>
           )}

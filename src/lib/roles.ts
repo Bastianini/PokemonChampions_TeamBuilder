@@ -27,8 +27,15 @@ export const ROLES: Record<RoleId, {label: string; desc: string}> = {
   bulky: {label: 'Aguanta', desc: 'Buenas defensas: entra y resiste golpes'},
 };
 
-/** Roles que suele necesitar un equipo balance (tu estilo) */
-export const BALANCE_ROLES: RoleId[] = ['fakeout', 'intimidate', 'speed', 'pivot', 'physical', 'special', 'spread', 'bulky'];
+/** Estilos de equipo y los roles que suelen necesitar */
+export const STYLES: {id: string; label: string; roles: RoleId[]}[] = [
+  {id: 'balance', label: 'Balance', roles: ['fakeout', 'intimidate', 'speed', 'pivot', 'physical', 'special', 'spread', 'bulky']},
+  {id: 'trickroom', label: 'Espacio Raro', roles: ['trickroom', 'slow', 'redirect', 'fakeout', 'spread', 'bulky', 'physical', 'special']},
+  {id: 'tailwind', label: 'Viento Afín / ofensivo', roles: ['speed', 'fakeout', 'fast', 'spread', 'physical', 'special', 'priority']},
+  {id: 'weather', label: 'Clima', roles: ['weather', 'speed', 'fakeout', 'spread', 'physical', 'special', 'pivot']},
+  {id: 'hyper', label: 'Hiperofensivo (setup)', roles: ['setup', 'redirect', 'fakeout', 'fast', 'priority', 'physical', 'special']},
+];
+export const BALANCE_ROLES: RoleId[] = STYLES[0].roles;
 
 const SUPPORT_MOVES = ['helpinghand', 'wideguard', 'quickguard', 'reflect', 'lightscreen', 'auroraveil', 'coaching', 'pollenpuff', 'lifedew', 'healpulse', 'afteryou', 'allyswitch', 'decorate'];
 const WEATHER_AB = ['drought', 'drizzle', 'sandstream', 'snowwarning', 'megasol'];

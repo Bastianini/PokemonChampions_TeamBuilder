@@ -232,9 +232,19 @@ for (const t of dex.types.all()) {
   )};
 }
 
+// Pokémon nuevos en esta regulación: estaban prohibidos en la anterior (Reg M-C).
+// Sirve para avisar de que aún no tienen estadísticas de uso.
+const mods = await import('@pkmn/mods/champions');
+const prevFormat = Object.values(mods.Formats).find((f) => f.name === '[Gen 9 Champions] VGC 2026 Reg M-C');
+const prevBans = new Set((prevFormat?.banlist ?? []).map(toID));
+// Incluye sus formas (p. ej. Tatsugiri Droopy/Stretchy)
+const newInRegulation = Object.keys(species).filter((id) => prevBans.has(id) || prevBans.has(toID(dex.species.get(id).baseSpecies)));
+console.log(`Nuevos respecto a la Reg M-C: ${newInRegulation.length}`);
+
 const data = {
   generatedAt: new Date().toISOString().slice(0, 10),
   regulation: 'VGC 2026 Reg M-D',
+  newInRegulation,
   species, items, moves, abilities, natures, types,
 };
 writeFileSync(OUT, JSON.stringify(data));

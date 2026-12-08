@@ -1,6 +1,6 @@
 // Sinergias del equipo: roles, cobertura frente al meta, combos y núcleos defensivos.
 import {ABILITIES, MOVES, SPECIES, SPECIES_LIST, TYPE_NAMES, TYPES, type Species, type SpeciesBase} from './data';
-import {BALANCE_ROLES, ROLES, rolesOf, type RoleId} from './roles';
+import {BALANCE_ROLES, ROLES, STYLES, rolesOf, type RoleId} from './roles';
 import {battleForm, effectiveness, type PokemonSet, type Team} from './team';
 import {USAGE, USAGE_BY_ID, commonSet} from './usage';
 
@@ -56,7 +56,8 @@ export function teamRoles(team: Team): TeamRoles {
   const byMember = ms.map((m) => ({name: m.name, formName: m.form.name, roles: rolesOf(m.set, m.form, m.ability)}));
   const have = new Set(byMember.flatMap((m) => m.roles));
   if (have.has('trickroom')) have.add('speed'); // Espacio Raro también es control de velocidad
-  return {byMember, missing: ms.length ? BALANCE_ROLES.filter((r) => !have.has(r)) : []};
+  const target = (team.roleTarget as RoleId[] | undefined) ?? STYLES.find((s) => s.id === team.style)?.roles ?? BALANCE_ROLES;
+  return {byMember, missing: ms.length ? target.filter((r) => !have.has(r)) : []};
 }
 
 // ---------- Amenazas del meta ----------

@@ -81,6 +81,8 @@ export interface TypeInfo {
 interface Data {
   generatedAt: string;
   regulation: string;
+  /** Pokémon que no eran legales en la regulación anterior */
+  newInRegulation: string[];
   species: Record<string, Species>;
   items: Record<string, Item>;
   moves: Record<string, Move>;
@@ -97,6 +99,7 @@ export const ABILITIES = DATA.abilities;
 export const NATURES = DATA.natures;
 export const TYPES = DATA.types;
 export const TYPE_NAMES = Object.keys(TYPES);
+export const NEW_IN_REG = new Set(DATA.newInRegulation ?? []);
 
 export const SPECIES_LIST = Object.values(SPECIES).sort((a, b) => a.num - b.num || a.name.localeCompare(b.name));
 export const ITEM_LIST = Object.values(ITEMS).sort((a, b) => a.nameEs.localeCompare(b.nameEs, 'es'));

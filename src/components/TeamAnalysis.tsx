@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
 import {runChecklist, type Checklist} from '../lib/checks';
 import type {Species} from '../lib/data';
-import {ROLES} from '../lib/roles';
+import {ROLES, STYLES, type RoleId} from '../lib/roles';
 import {suggest, teamRoles, teamThreats, type ReasonKind} from '../lib/suggest';
 import {USAGE} from '../lib/usage';
 import {battleForm, calcStats, effectiveness, type Team} from '../lib/team';
@@ -14,13 +14,18 @@ const cellClass = (m: number) =>
 
 const KIND_LABEL: Record<ReasonKind, string> = {rol: 'Rol', cobertura: 'Cobertura', combo: 'Combo', defensa: 'Defensa', meta: 'Meta'};
 
-export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}: {
+export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds, onUpdateTeam}: {
   team: Team;
   checklist: Checklist;
   onEditChecklist: () => void;
   onAdd: (s: Species) => void;
   onSpeeds: () => void;
+  onUpdateTeam: (patch: Partial<Team>) => void;
 }) {
+  const [editRoles, setEditRoles] = useState(false);
+  const style = STYLES.find((s) => s.id === (team.style ?? 'balance')) ?? STYLES[0];
+  const target = (team.roleTarget as RoleId[] | undefined) ?? style.roles;
+  const custom = !!team.roleTarget;
   const suggestions = suggest(team);
   const roles = teamRoles(team);
   const threats = teamThreats(team);
@@ -62,7 +67,33 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}
 
       {roles.byMember.length > 0 && (
         <section className="card">
-          <h3>Roles del equipo</h3>
+          <div className="card-head">
+            <h3>Roles del equipo</h3>
+            <div className="style-pick">
+              <select value={custom ? 'custom' : style.id} onChange={(e) => {
+                if (e.target.value === 'custom') onUpdateTeam({roleTarget: [...target]});
+                else onUpdateTeam({style: e.target.value, roleTarget: undefined});
+              }}>
+                {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                <option value="custom">Personalizado</option>
+              </select>
+              <button className="link-btn" onClick={() => setEditRoles((v) => !v)}>{editRoles ? 'Hecho' : 'Elegir roles'}</button>
+            </div>
+          </div>
+          {editRoles && (
+            <div className="role-editor">
+              <p className="hint">Marca los roles que quieres que tenga este equipo. Al tocar alguno pasa a "Personalizado".</p>
+              <div className="role-checks">
+                {(Object.keys(ROLES) as RoleId[]).map((r) => (
+                  <label key={r} className="mega-toggle" title={ROLES[r].desc}>
+                    <input type="checkbox" checked={target.includes(r)} onChange={(e) => onUpdateTeam({
+                      roleTarget: e.target.checked ? [...target, r] : target.filter((x) => x !== r),
+                    })} /> {ROLES[r].label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
           <ul className="roles-list">
             {roles.byMember.map((m, i) => (
               <li key={i}>
@@ -76,8 +107,8 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}
             ))}
           </ul>
           {roles.missing.length > 0
-            ? <p className="warn small-warn">Le falta para un equipo balance: {roles.missing.map((r) => ROLES[r].label).join(', ')}</p>
-            : <p className="good">Tiene todos los roles de un equipo balance.</p>}
+            ? <p className="warn small-warn">Le falta para tu estilo ({custom ? 'personalizado' : style.label}): {roles.missing.map((r) => ROLES[r].label).join(', ')}</p>
+            : <p className="good">Tiene todos los roles de tu estilo ({custom ? 'personalizado' : style.label}).</p>}
         </section>
       )}
 

@@ -170,3 +170,23 @@ Ability: Drizzle
     expect(rain.length).toBeGreaterThan(0);
   });
 });
+
+describe('estilos de equipo', () => {
+  it('los roles que faltan dependen del estilo', async () => {
+    const {teamRoles} = await import('./suggest');
+    const t = newTeam();
+    t.members = [...importTeam(PASTE).members, ...t.members.slice(2)];
+    const balance = teamRoles(t).missing;
+    const tr = teamRoles({...t, style: 'trickroom'}).missing;
+    expect(tr).toContain('trickroom');
+    expect(balance).not.toContain('trickroom');
+    expect(teamRoles({...t, roleTarget: ['fakeout']}).missing).toEqual([]);
+  });
+
+  it('marca los Pokémon nuevos de la regulación', async () => {
+    const {NEW_IN_REG} = await import('./data');
+    expect(NEW_IN_REG.has('regieleki')).toBe(true);
+    expect(NEW_IN_REG.has('heatran')).toBe(true);
+    expect(NEW_IN_REG.has('incineroar')).toBe(false);
+  });
+});

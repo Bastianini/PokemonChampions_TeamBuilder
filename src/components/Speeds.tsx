@@ -1,7 +1,7 @@
 import {useMemo, useState} from 'react';
-import {ITEMS, SPECIES, SPECIES_LIST, toID} from '../lib/data';
+import {ITEMS, NEW_IN_REG, SPECIES, SPECIES_LIST, toID} from '../lib/data';
 import {battleForm, calcStat, calcStats, type Team} from '../lib/team';
-import {USAGE, usageLabel} from '../lib/usage';
+import {USAGE, USAGE_BY_ID, usageLabel} from '../lib/usage';
 import {PokemonIcon} from './ui';
 
 type Scenario = 'normal' | 'myTail' | 'foeTail' | 'foeDrop' | 'tr';
@@ -21,6 +21,7 @@ interface Row {
   mine: boolean;
   note: string;
   scarf: number;
+  isNew?: boolean;
 }
 
 const mod = (spe: number, stage: number, x2: boolean, scarf: boolean, para: boolean) => {
@@ -58,19 +59,39 @@ export function Speeds({team}: {team: Team}) {
       for (const u of USAGE.pokemon.slice(0, 50)) {
         const s = SPECIES[u.id];
         if (!s) continue;
-        // Si su objeto más usado es una megapiedra, se compara con la mega
-        const megaItem = u.items.find(([i]) => ITEMS[i]?.megaStone)?.[0];
-        const mega = megaItem ? s.megas.find((x) => x.item === megaItem) : null;
-        const form = mega ?? s;
+        // Formas que se usan de verdad: cada mega que lleva al menos un 25 %, y la normal si la lleva al menos un 25 %
+        const megaShares = u.items.filter(([i]) => ITEMS[i]?.megaStone);
+        const forms: {form: typeof s | (typeof s.megas)[number]; share: number}[] = [];
+        for (const [i, pct] of megaShares) {
+          const mega = s.megas.find((x) => x.item === i);
+          if (mega && pct >= 25) forms.push({form: mega, share: pct});
+        }
+        const baseShare = 100 - megaShares.reduce((n, [, pct]) => n + pct, 0);
+        if (forms.length === 0 || baseShare >= 25) forms.push({form: s, share: baseShare});
         const spread = u.spreads[0];
         const sp = spread ? spread.sp[5] : 0;
         const nature = spread?.nature ?? 'serious';
-        const spe = calcStat('spe', form.baseStats.spe, sp, nature);
         const scarf = u.items.find(([i]) => i === 'choicescarf')?.[1] ?? 0;
-        foes.push({
-          key: u.id, name: form.name, nameEs: form.nameEs, spe: mod(spe, foeStage, foeTail, foeScarf && scarf > 0, false),
-          mine: false, note: `${u.usage.toLocaleString('es')} % uso · ${sp} pts${scarf ? ` · Pañuelo ${scarf.toLocaleString('es')} %` : ''}`, scarf,
-        });
+        for (const {form, share} of forms) {
+          const spe = calcStat('spe', form.baseStats.spe, sp, nature);
+          const isBase = form.id === s.id;
+          foes.push({
+            key: form.id, name: form.name, nameEs: form.nameEs,
+            spe: mod(spe, foeStage, foeTail, foeScarf && isBase && scarf > 0, false),
+            mine: false,
+            note: `${u.usage.toLocaleString('es')} % uso${forms.length > 1 ? ` (esta forma ~${Math.round(share)} %)` : ''} · ${sp} pts${isBase && scarf ? ` · Pañuelo ${scarf.toLocaleString('es')} %` : ''}`,
+            scarf: isBase ? scarf : 0,
+          });
+        }
+      }
+      // Nuevos en esta regulación sin estadísticas todavía: velocidad máxima (32 puntos, +Vel), también su mega
+      for (const id of NEW_IN_REG) {
+        const s = SPECIES[id];
+        if (!s || USAGE_BY_ID[id]) continue;
+        for (const form of [s, ...s.megas]) {
+          const spe = calcStat('spe', form.baseStats.spe, 32, 'jolly');
+          foes.push({key: form.id, name: form.name, nameEs: form.nameEs, spe: mod(spe, foeStage, foeTail, false, false), mine: false, note: 'nuevo en M-D · sin datos (vel. máx.: 32 pts, +Vel)', scarf: 0, isNew: true});
+        }
       }
     } else {
       // Sin datos de uso: todos los Pokémon con velocidad máxima (32 puntos y naturaleza +Vel)
@@ -107,7 +128,7 @@ export function Speeds({team}: {team: Team}) {
       </div>
       <p className="hint">
         {USAGE.available
-          ? `Rivales: los 50 más usados (${usageLabel()}) con su reparto más común. Si su objeto más usado es una megapiedra, se usa la mega.`
+          ? `Rivales: los 50 más usados (${usageLabel()}) con su reparto más común; si al menos un 25 % lleva su megapiedra, se usa la mega. Los nuevos de la regulación actual aún no tienen estadísticas y salen con su velocidad máxima.`
           : 'Aún no hay datos de uso: se muestran todos los Pokémon con velocidad máxima (32 puntos y naturaleza +Vel).'}
       </p>
       <div className="card">
@@ -120,7 +141,7 @@ export function Speeds({team}: {team: Team}) {
               return (
                 <tr key={r.key} className={r.mine ? 'mine' : ''}>
                   <td className="muted">{tie ? '=' : i + 1}</td>
-                  <td><PokemonIcon name={r.name} />{r.nameEs}{r.mine && <span className="me-tag">tuyo</span>}</td>
+                  <td><PokemonIcon name={r.name} />{r.nameEs}{r.mine && <span className="me-tag">tuyo</span>}{r.isNew && <span className="new-tag">nuevo</span>}</td>
                   <td className="num"><b>{r.spe}</b></td>
                   <td className="muted small">{r.note}</td>
                 </tr>

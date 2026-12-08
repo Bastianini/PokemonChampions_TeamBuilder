@@ -366,3 +366,9 @@ a.btn { text-decoration: none; display: inline-block; }
 .scenario { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; }
 .scenario small { color: var(--muted); font-size: 11px; }
 .scenario.on { border-color: var(--accent); background: rgba(242,193,78,.12); }
+.style-pick { display: flex; gap: 8px; align-items: center; }
+.style-pick select { padding: 4px 8px; }
+.role-editor { background: var(--panel-2); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.role-editor .hint { margin: 0 0 8px; }
+.role-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.new-tag { font-size: 10px; background: #2f5a3d; color: #d8ffe6; border-radius: 4px; padding: 0 5px; margin-left: 4px; font-weight: 700; }
