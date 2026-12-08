@@ -17,8 +17,12 @@ const CURRENT_REG = 'M-D';
 const CURRENT_START = '2026-12-02';
 const PREVIOUS_REG = 'M-C';
 const FORMATS = ['M-D', 'M-C'];
-const DAYS_BACK = 60;
+const DAYS_BACK = 45;
+// Torneos de la regulación actual: desde 16 jugadores. De la anterior (solo para completar
+// estadísticas mientras haya pocos de la actual): desde 32.
 const MIN_PLAYERS = 16;
+const MIN_PLAYERS_PREVIOUS = 32;
+const CONCURRENCY = 4;
 
 const toID = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -59,7 +63,11 @@ for (const format of FORMATS) {
   for (let page = 1; page <= 20; page++) {
     const list = await api(`/tournaments?game=VGC&format=${format}&limit=100&page=${page}`);
     if (!Array.isArray(list) || list.length === 0) break;
-    tournaments.push(...list.filter((t) => t.players >= MIN_PLAYERS && t.date.slice(0, 10) >= since));
+    tournaments.push(...list.filter((t) => {
+      const day = t.date.slice(0, 10);
+      const min = day >= CURRENT_START ? MIN_PLAYERS : MIN_PLAYERS_PREVIOUS;
+      return t.players >= min && day >= since;
+    }));
     if (list.some((t) => t.date.slice(0, 10) < since)) break;
     await sleep(300);
   }
@@ -68,15 +76,14 @@ console.log(`${tournaments.length} torneos de ${MIN_PLAYERS}+ jugadores desde ${
 
 const teams = [];
 let skipped = 0;
-for (const t of tournaments) {
+async function processTournament(t) {
   let standings;
   try {
     standings = await api(`/tournaments/${t.id}/standings`);
   } catch (e) {
     console.warn(`Saltado ${t.name}: ${e.message}`);
-    continue;
+    return;
   }
-  await sleep(300);
   const cut = Math.max(8, Math.ceil(t.players / 4));
   const reg = t.date.slice(0, 10) >= CURRENT_START ? CURRENT_REG : PREVIOUS_REG;
   for (const s of standings) {
@@ -98,6 +105,20 @@ for (const t of tournaments) {
     });
   }
 }
+
+// Descargas en paralelo (de CONCURRENCY en CONCURRENCY), los más recientes primero
+tournaments.sort((a, b) => b.date.localeCompare(a.date));
+const started = Date.now();
+for (let i = 0; i < tournaments.length; i += CONCURRENCY) {
+  await Promise.all(tournaments.slice(i, i + CONCURRENCY).map(processTournament));
+  await sleep(250);
+  // Por si la API va lenta: no pasar de 7 minutos
+  if (Date.now() - started > 7 * 60_000) {
+    console.warn(`Tiempo agotado: procesados ${i + CONCURRENCY} de ${tournaments.length} torneos`);
+    break;
+  }
+}
+teams.sort((a, b) => b.d.localeCompare(a.d) || a.pl - b.pl);
 
 const count = (reg) => teams.filter((x) => x.r === reg).length;
 const out = {
