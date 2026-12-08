@@ -190,3 +190,18 @@ describe('estilos de equipo', () => {
     expect(NEW_IN_REG.has('incineroar')).toBe(false);
   });
 });
+
+describe('cambios sugeridos', () => {
+  it('propone meter Pokémon en el hueco libre y explica por qué', async () => {
+    const {teamAdvice, offensiveCoverage} = await import('./advice');
+    const t = newTeam();
+    t.members = [...importTeam(PASTE).members, ...t.members.slice(2)];
+    const advice = teamAdvice(t, DEFAULT_CHECKLIST);
+    expect(advice.length).toBeGreaterThan(0);
+    expect(advice[0].kind).toBe('add');
+    expect(advice[0].slot).toBe(2);
+    expect(advice[0].pros.length).toBeGreaterThan(0);
+    const cov = Object.fromEntries(offensiveCoverage(t).map((c) => [c.type, c.best]));
+    expect(cov.Grass).toBe(2); // Envite Ígneo
+  });
+});

@@ -42,6 +42,7 @@ export function Speeds({team}: {team: Team}) {
   const myStage = myBoost ? 1 : 0;
   const foeStage = scenario === 'foeDrop' ? -1 : 0;
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<'base' | 'meta'>('base');
   const [onlyNear, setOnlyNear] = useState(false);
 
   const rows = useMemo(() => {
@@ -126,31 +127,111 @@ export function Speeds({team}: {team: Team}) {
           <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar rival..." />
         </div>
       </div>
-      <p className="hint">
-        {USAGE.available
-          ? `Rivales: los 50 más usados (${usageLabel()}) con su reparto más común; si al menos un 25 % lleva su megapiedra, se usa la mega. Los nuevos de la regulación actual aún no tienen estadísticas y salen con su velocidad máxima.`
-          : 'Aún no hay datos de uso: se muestran todos los Pokémon con velocidad máxima (32 puntos y naturaleza +Vel).'}
-      </p>
-      <div className="card">
-        <table className="speed-list">
-          <thead><tr><th>#</th><th>Pokémon</th><th className="num">Velocidad</th><th>Detalle</th></tr></thead>
-          <tbody>
-            {rows.map((r, i) => {
-              const prev = rows[i - 1];
-              const tie = prev && prev.spe === r.spe;
-              return (
-                <tr key={r.key} className={r.mine ? 'mine' : ''}>
-                  <td className="muted">{tie ? '=' : i + 1}</td>
-                  <td><PokemonIcon name={r.name} />{r.nameEs}{r.mine && <span className="me-tag">tuyo</span>}{r.isNew && <span className="new-tag">nuevo</span>}</td>
-                  <td className="num"><b>{r.spe}</b></td>
-                  <td className="muted small">{r.note}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="view-switch">
+        <button className={view === 'base' ? 'on' : ''} onClick={() => setView('base')}>Todos por velocidad base</button>
+        <button className={view === 'meta' ? 'on' : ''} onClick={() => setView('meta')}>Más usados del meta</button>
       </div>
+      <p className="hint">
+        {view === 'base'
+          ? 'Todos los Pokémon legales (y sus megas) agrupados por velocidad base, con los valores de referencia. Tus Pokémon salen marcados con su velocidad real. Los escenarios de arriba se aplican a los valores.'
+          : USAGE.available
+            ? `Rivales: los 50 más usados (${usageLabel()}) con su reparto más común; si al menos un 25 % lleva su megapiedra, se usa la mega. Los nuevos de la regulación actual aún no tienen estadísticas y salen con su velocidad máxima.`
+            : 'Aún no hay datos de uso: se muestran todos los Pokémon con velocidad máxima (32 puntos y naturaleza +Vel).'}
+      </p>
+      {view === 'base' ? (
+        <BaseSpeedTable team={team} query={query} trickRoom={trickRoom}
+          foe={(v) => mod(v, foeStage, foeTail, false, false)} />
+      ) : (
+      <div className="card">
+          <table className="speed-list">
+            <thead><tr><th>#</th><th>Pokémon</th><th className="num">Velocidad</th><th>Detalle</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => {
+                const prev = rows[i - 1];
+                const tie = prev && prev.spe === r.spe;
+                return (
+                  <tr key={r.key} className={r.mine ? 'mine' : ''}>
+                    <td className="muted">{tie ? '=' : i + 1}</td>
+                    <td><PokemonIcon name={r.name} />{r.nameEs}{r.mine && <span className="me-tag">tuyo</span>}{r.isNew && <span className="new-tag">nuevo</span>}</td>
+                    <td className="num"><b>{r.spe}</b></td>
+                    <td className="muted small">{r.note}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
 
+
+/** Tabla de todos los Pokémon legales agrupados por velocidad base (como poke-folio) */
+function BaseSpeedTable({team, query, trickRoom, foe}: {
+  team: Team;
+  query: string;
+  trickRoom: boolean;
+  foe: (v: number) => number;
+}) {
+  const mine = team.members.filter((m) => m.species).map((m) => {
+    const bf = battleForm(m, true)!;
+    return {form: bf.form, spe: calcStats(bf.form, m).spe};
+  });
+  const myIds = new Set(mine.map((m) => m.form.id));
+  const q = toID(query);
+  const groups = new Map<number, {id: string; name: string; nameEs: string}[]>();
+  for (const s of SPECIES_LIST) {
+    for (const form of [s, ...s.megas]) {
+      if (q && !toID(form.nameEs).includes(q) && !form.id.includes(q) && !myIds.has(form.id)) continue;
+      const b = form.baseStats.spe;
+      if (!groups.has(b)) groups.set(b, []);
+      groups.get(b)!.push({id: form.id, name: form.name, nameEs: form.nameEs});
+    }
+  }
+  const bases = [...groups.keys()].sort((a, b) => (trickRoom ? a - b : b - a));
+  const v = (b: number, sp: number, nat: 'jolly' | 'serious' | 'brave') => foe(calcStat('spe', b, sp, nat));
+  return (
+    <div className="card">
+      <table className="base-speed">
+        <thead>
+          <tr>
+            <th className="num">Base</th>
+            <th>Pokémon</th>
+            <th className="num" title="32 puntos y naturaleza que sube Velocidad">+Vel 32</th>
+            <th className="num" title="32 puntos, naturaleza neutra">Neutra 32</th>
+            <th className="num" title="0 puntos, naturaleza neutra">Neutra 0</th>
+            <th className="num" title="0 puntos y naturaleza que baja Velocidad (mínima, para Espacio Raro)">−Vel 0</th>
+          </tr>
+        </thead>
+        <tbody>
+          {bases.map((b) => {
+            const list = groups.get(b)!;
+            const mineHere = mine.filter((m) => m.form.baseStats.spe === b);
+            return (
+              <tr key={b} className={mineHere.length ? 'mine' : ''}>
+                <td className="num"><b>{b}</b></td>
+                <td>
+                  <div className="base-mons">
+                    {list.map((p) => {
+                      const my = mineHere.find((m) => m.form.id === p.id);
+                      return (
+                        <span key={p.id} className={`base-mon${my ? ' me' : ''}${NEW_IN_REG.has(p.id) ? ' new' : ''}`} title={my ? `Tu ${p.nameEs}: ${my.spe}` : p.nameEs}>
+                          <PokemonIcon name={p.name} />{p.nameEs}{my && <span className="me-tag">tuyo: {my.spe}</span>}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </td>
+                <td className="num">{v(b, 32, 'jolly')}</td>
+                <td className="num">{v(b, 32, 'serious')}</td>
+                <td className="num">{v(b, 0, 'serious')}</td>
+                <td className="num">{v(b, 0, 'brave')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

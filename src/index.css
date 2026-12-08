@@ -372,3 +372,29 @@ a.btn { text-decoration: none; display: inline-block; }
 .role-editor .hint { margin: 0 0 8px; }
 .role-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
 .new-tag { font-size: 10px; background: #2f5a3d; color: #d8ffe6; border-radius: 4px; padding: 0 5px; margin-left: 4px; font-weight: 700; }
+
+/* ---------- Cambios sugeridos y cobertura ---------- */
+.advice { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.advice li { display: flex; gap: 8px; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.advice li:last-child { border-bottom: 0; padding-bottom: 0; }
+.advice-body { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.advice-body b { margin-bottom: 2px; }
+.hl { color: var(--accent); }
+.lo { color: #f0b35a; }
+.pro { color: var(--good); font-size: 13px; }
+.con { color: #f0b35a; font-size: 13px; }
+.coverage { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.cov { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; background: var(--panel-2); font-size: 13px; cursor: default; }
+.cov .cov-type { flex: 1; }
+.cov.se { background: rgba(45,125,85,.4); }
+.cov.bad { background: rgba(192,57,43,.4); }
+
+.view-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+.view-switch button { background: var(--panel); border: 0; padding: 8px 14px; cursor: pointer; color: var(--muted); font-weight: 600; }
+.view-switch button.on { background: var(--accent); color: #1a1405; }
+.base-speed td { vertical-align: top; white-space: normal; }
+.base-speed tr.mine td { background: rgba(242,193,78,.08); }
+.base-mons { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.base-mon { display: inline-flex; align-items: center; font-size: 13px; white-space: nowrap; }
+.base-mon .pkm-icon { margin: -6px 0; }
+.base-mon.me { font-weight: 800; color: var(--accent); }
