@@ -148,10 +148,14 @@ for (const s of selectable) {
   species[s.id] = entry;
 }
 
-// Objetos de Champions (lista de @smogon/calc, gen 0 = Champions)
+// Objetos legales en Champions según el simulador de Showdown (regulación actual).
+// La lista de @smogon/calc va por detrás (le faltaban Heatranita, Cinta Elegida...).
 const items = {};
-for (const it of Generations.get(0).items) {
-  const d = dex.items.get(it.name);
+const calcItems = new Set([...Generations.get(0).items].map((i) => toID(i.name)));
+const legalItems = dex.items.all().filter((i) => i.exists && !i.isNonstandard);
+const onlyInSim = legalItems.filter((i) => !calcItems.has(i.id)).map((i) => i.name);
+if (onlyInSim.length) console.log(`Objetos que @smogon/calc aún no tiene: ${onlyInSim.join(', ')}`);
+for (const d of legalItems) {
   items[d.id] = {
     id: d.id,
     name: d.name,

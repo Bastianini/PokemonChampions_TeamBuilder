@@ -82,3 +82,11 @@ describe('resumen del equipo', () => {
     expect(checks['Objetos sin repetir']).toBe(false);
   });
 });
+
+describe('datos de Champions', () => {
+  it('todas las megas tienen su megapiedra en la lista de objetos', async () => {
+    const {SPECIES, ITEMS} = await import('./data');
+    const missing = Object.values(SPECIES).flatMap((s) => s.megas).filter((m) => !ITEMS[m.item]).map((m) => m.name);
+    expect(missing).toEqual([]);
+  });
+});
