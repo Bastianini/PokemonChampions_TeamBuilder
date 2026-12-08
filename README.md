@@ -1,0 +1,68 @@
+# Champions TeamBuilder
+
+Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en español.
+
+**▶ Usar la app:** https://bastianini.github.io/PokemonChampions_TeamBuilder/
+
+## Funciones
+
+- **Constructor de equipos** con las reglas de Champions:
+  - Puntos de stats (66 en total, máximo 32 por stat) con la fórmula exacta del juego (nivel 50, IVs a 31).
+  - Naturaleza, habilidad, objeto y 4 movimientos (solo los que aprende en Champions).
+  - Megaevoluciones: al llevar la megapiedra se ven las stats, el tipo y la habilidad de la mega.
+  - Aviso de objetos repetidos (Item Clause).
+- **Resumen del equipo**: comprueba si tienes Sorpresa, Intimidación, control de velocidad, respuesta a Espacio Raro, freno a prioridades, clima y megas.
+- **Tabla de debilidades** del equipo, con o sin megas, teniendo en cuenta habilidades (Levitación, Absorbe Agua, Sebo, Filtro...). Marca las debilidades compartidas.
+- **Velocidades** del equipo, con Viento Afín y a +1.
+- **Pokédex** de la regulación actual: buscar por nombre, habilidad o movimiento, filtrar por tipo, ordenar por stats, y ver movimientos, habilidades y megas de cada Pokémon.
+- **Importar / exportar** en formato Pokémon Showdown. Los equipos con EVs de Escarlata/Púrpura se convierten automáticamente a puntos (252 EVs → 32 puntos).
+- Varios equipos guardados en el navegador. Funciona en ordenador y en móvil.
+
+## Tecnología
+
+- React 19 + TypeScript + Vite
+- Datos: [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) vía [`@pkmn/dex`](https://github.com/pkmn/ps) y [`@pkmn/mods/champions`](https://github.com/pkmn/ps/tree/main/mods), y la lista de objetos de [`@smogon/calc`](https://github.com/smogon/damage-calc)
+- Nombres y descripciones en español: [PokéAPI](https://github.com/PokeAPI/pokeapi)
+- Sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/sprites/) vía [`@pkmn/img`](https://github.com/pkmn/img)
+- Tests con Vitest (las stats se comparan con `@smogon/calc`)
+- Despliegue automático en GitHub Pages con GitHub Actions
+
+## Desarrollo
+
+Requiere Node.js 20 o superior.
+
+```bash
+npm install
+npm run dev          # servidor local en http://localhost:5173
+npm test             # tests
+npm run build        # versión de producción en dist/
+npm run build-data   # regenera src/data/champions.json (p. ej. al cambiar de regulación)
+```
+
+### Actualizar a una nueva regulación
+
+1. Actualiza los paquetes de datos: `npm install -D @pkmn/dex@latest @pkmn/mods@latest @smogon/calc@latest`
+2. Cambia el nombre de la regulación en `scripts/build-data.mjs`
+3. `npm run build-data` y `npm test`
+
+## Estructura
+
+```
+scripts/build-data.mjs     Genera los datos de Champions (Pokémon, movimientos, objetos...)
+src/data/champions.json    Datos generados
+src/lib/                   Lógica: stats, debilidades, resumen del equipo, formato Showdown
+src/components/            Interfaz: editor, análisis, Pokédex
+```
+
+## Hoja de ruta
+
+- [ ] Calculadora de daño (modo dobles) con `@smogon/calc`
+- [ ] Velocidades comparadas con las amenazas más usadas
+- [ ] Sincronizar equipos entre dispositivos
+- [ ] Asistente con IA para sugerencias
+
+## Aviso legal
+
+Proyecto de fans sin ánimo de lucro, no afiliado a Nintendo, Game Freak, The Pokémon Company ni Smogon.
+Pokémon y sus nombres son marcas registradas de sus respectivos propietarios.
+El código está bajo licencia [MIT](LICENSE).

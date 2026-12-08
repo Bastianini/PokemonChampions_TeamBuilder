@@ -1,0 +1,34 @@
+{
+  "name": "pokemon-champions-teambuilder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "oxlint",
+    "build-data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "@pkmn/img": "^0.3.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@pkmn/dex": "^0.11.2",
+    "@pkmn/mods": "^0.11.2",
+    "@smogon/calc": "^0.12.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "description": "Constructor de equipos para Pokémon Champions (VGC dobles): Pokédex, puntos de stats, debilidades, velocidades e import/export de Showdown.",
+  "license": "MIT"
+}

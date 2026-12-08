@@ -1,0 +1,99 @@
+import {useState} from 'react';
+import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
+import {battleForm, calcStats, effectiveness, teamChecks, type Team} from '../lib/team';
+import {PokemonIcon} from './ui';
+
+const fmt = (m: number) => (m === 0 ? '0' : m === 0.25 ? '¼' : m === 0.5 ? '½' : m === 1 ? '' : `×${m}`);
+const cellClass = (m: number) =>
+  m === 0 ? 'imm' : m < 1 ? (m <= 0.25 ? 'res2' : 'res') : m > 1 ? (m >= 4 ? 'weak2' : 'weak') : '';
+
+export function TeamAnalysis({team}: {team: Team}) {
+  const [useMega, setUseMega] = useState(true);
+  const forms = team.members
+    .map((m) => ({set: m, bf: battleForm(m, useMega)}))
+    .filter((x) => x.bf) as {set: Team['members'][number]; bf: NonNullable<ReturnType<typeof battleForm>>}[];
+
+  const rows = TYPE_NAMES.map((type) => {
+    const mults = forms.map(({bf}) => effectiveness(type, bf.form.types, bf.ability));
+    const weak = mults.filter((m) => m > 1).length;
+    const resist = mults.filter((m) => m < 1).length;
+    return {type, mults, weak, resist, danger: weak >= 3 || (weak >= 2 && resist === 0)};
+  });
+  const dangers = rows.filter((r) => r.danger);
+  const checks = teamChecks(team);
+
+  const speeds = forms
+    .map(({set, bf}) => ({name: bf.form.name, nameEs: bf.isMega ? bf.form.nameEs : SPECIES[set.species!].nameEs, spe: calcStats(bf.form, set).spe}))
+    .sort((a, b) => b.spe - a.spe);
+
+  return (
+    <div className="analysis">
+      <section className="card">
+        <h3>Resumen del equipo</h3>
+        <ul className="checks">
+          {checks.map((c) => (
+            <li key={c.label} className={c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'info'}>
+              <span className="check-icon">{c.ok === true ? '✓' : c.ok === false ? '!' : 'i'}</span>
+              <div><b>{c.label}</b><span>{c.detail}</span></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h3>Debilidades</h3>
+          <label className="mega-toggle"><input type="checkbox" checked={useMega} onChange={(e) => setUseMega(e.target.checked)} /> Con megas</label>
+        </div>
+        {dangers.length > 0 ? (
+          <p className="warn">Debilidades compartidas: {dangers.map((d) => TYPES[d.type].nameEs).join(', ')}</p>
+        ) : forms.length > 0 ? <p className="good">Sin debilidades compartidas graves.</p> : null}
+        {forms.length === 0 ? <p className="muted">Añade Pokémon para ver la tabla.</p> : (
+          <div className="table-wrap">
+            <table className="weak-table">
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  {forms.map(({set, bf}, i) => <th key={i} title={bf.form.nameEs}><PokemonIcon name={bf.form.name} />{bf.isMega && <sup>M</sup>}{!set.species && ''}</th>)}
+                  <th title="Cuántos son débiles">Déb.</th>
+                  <th title="Cuántos resisten o son inmunes">Res.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.type} className={r.danger ? 'danger' : ''}>
+                    <td><span className="type-dot" style={{background: TYPE_COLORS[r.type]}} />{TYPES[r.type].nameEs}</td>
+                    {r.mults.map((m, i) => <td key={i} className={`mult ${cellClass(m)}`}>{fmt(m)}</td>)}
+                    <td className={r.weak >= 3 ? 'num bad' : 'num'}>{r.weak || ''}</td>
+                    <td className={r.resist === 0 ? 'num bad' : 'num'}>{r.resist || ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="hint">Tiene en cuenta habilidades como Levitación, Absorbe Agua o Sebo. Filtro, Roca Sólida y Armadura Prisma reducen el daño supereficaz a ×0,75.</p>
+      </section>
+
+      {speeds.length > 0 && (
+        <section className="card">
+          <h3>Velocidades</h3>
+          <table className="speed-table">
+            <thead><tr><th>Pokémon</th><th>Vel.</th><th>Viento Afín</th><th>+1</th></tr></thead>
+            <tbody>
+              {speeds.map((s, i) => (
+                <tr key={i}>
+                  <td><PokemonIcon name={s.name} />{s.nameEs}</td>
+                  <td className="num">{s.spe}</td>
+                  <td className="num">{s.spe * 2}</td>
+                  <td className="num">{Math.floor(s.spe * 1.5)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="hint">En Espacio Raro se mueve primero el más lento.</p>
+        </section>
+      )}
+    </div>
+  );
+}

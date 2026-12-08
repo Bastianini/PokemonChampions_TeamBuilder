@@ -1,0 +1,84 @@
+import {Generations, Pokemon} from '@smogon/calc';
+import {describe, expect, it} from 'vitest';
+import {exportTeam, importTeam} from './showdown';
+import {battleForm, calcStats, effectiveness, newTeam, teamChecks} from './team';
+
+const PASTE = `Incineroar @ Sitrus Berry
+Ability: Intimidate
+EVs: 252 HP / 4 Atk / 252 SpD
+Careful Nature
+- Fake Out
+- Flare Blitz
+- Parting Shot
+- Knock Off
+
+Garchomp @ Garchompite
+Ability: Rough Skin
+EVs: 2 HP / 32 Atk / 32 Spe
+Jolly Nature
+- Earthquake
+- Dragon Claw
+- Protect
+- Rock Slide
+
+Mewtwo @ Leftovers
+- Psychic`;
+
+describe('importar / exportar Showdown', () => {
+  const {members, warnings} = importTeam(PASTE);
+
+  it('reconoce los Pokémon legales y descarta los ilegales', () => {
+    expect(members.map((m) => m.species)).toEqual(['incineroar', 'garchomp']);
+    expect(warnings.some((w) => w.includes('Mewtwo'))).toBe(true);
+  });
+
+  it('convierte EVs a puntos de Champions (252 → 32, 4 → 1)', () => {
+    expect(members[0].sp).toEqual({hp: 32, atk: 1, def: 0, spa: 0, spd: 32, spe: 0});
+  });
+
+  it('respeta los puntos que ya vienen en formato Champions', () => {
+    expect(members[1].sp).toEqual({hp: 2, atk: 32, def: 0, spa: 0, spd: 0, spe: 32});
+    expect(members[1].item).toBe('garchompite');
+  });
+
+  it('exporta y vuelve a importar igual', () => {
+    const again = importTeam(exportTeam(members)).members;
+    expect(again).toEqual(members);
+  });
+});
+
+describe('stats de Champions', () => {
+  const gen = Generations.get(0);
+  const {members} = importTeam(PASTE);
+  for (const set of members) {
+    for (const mega of [false, true]) {
+      const bf = battleForm(set, mega)!;
+      it(`${bf.form.name} coincide con @smogon/calc`, () => {
+        const nature = set.nature[0].toUpperCase() + set.nature.slice(1);
+        const ref = new Pokemon(gen, bf.form.name, {nature, evs: set.sp});
+        expect(calcStats(bf.form, set)).toEqual(ref.stats);
+      });
+    }
+  }
+});
+
+describe('debilidades', () => {
+  it('tabla de tipos y habilidades', () => {
+    expect(effectiveness('Ice', ['Dragon', 'Ground'], null)).toBe(4);
+    expect(effectiveness('Ground', ['Steel'], 'levitate')).toBe(0);
+    expect(effectiveness('Fire', ['Grass'], 'thickfat')).toBe(1);
+    expect(effectiveness('Water', ['Fire', 'Rock'], 'solidrock')).toBe(3);
+  });
+});
+
+describe('resumen del equipo', () => {
+  it('detecta Sorpresa, Intimidación y objetos repetidos', () => {
+    const t = newTeam();
+    const {members} = importTeam(PASTE);
+    t.members = [members[0], members[1], {...members[0], species: 'garchomp', item: 'sitrusberry'}, ...t.members.slice(3)];
+    const checks = Object.fromEntries(teamChecks(t).map((c) => [c.label, c.ok]));
+    expect(checks['Sorpresa']).toBe(true);
+    expect(checks['Intimidación']).toBe(true);
+    expect(checks['Objetos sin repetir']).toBe(false);
+  });
+});
