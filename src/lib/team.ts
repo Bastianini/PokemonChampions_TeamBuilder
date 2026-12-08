@@ -1,5 +1,5 @@
 import {
-  ABILITIES, ITEMS, MOVES, SPECIES, STAT_KEYS, TYPES, natureById,
+  SPECIES, STAT_KEYS, TYPES, natureById,
   type Mega, type Species, type SpeciesBase, type StatKey, type Stats,
 } from './data';
 
@@ -109,113 +109,6 @@ export function effectiveness(attackType: string, defTypes: string[], ability: s
   if (mod !== undefined) m *= mod;
   if (ability && SE_REDUCERS.has(ability) && m > 1) m *= 0.75;
   return m;
-}
-
-// ---------- Resumen del equipo (método de 5 pasos) ----------
-
-const SPEED_CONTROL = ['tailwind', 'trickroom', 'icywind', 'electroweb', 'thunderwave', 'scaryface', 'bulldoze', 'rocktomb', 'stringshot', 'glare', 'nuzzle', 'lowsweep'];
-const ANTI_TR = ['taunt', 'imprison', 'trickroom', 'encore'];
-const ANTI_PRIORITY_ABILITIES = ['psychicsurge', 'armortail', 'queenlymajesty', 'dazzling'];
-const ANTI_PRIORITY_MOVES = ['quickguard'];
-const REDIRECTION = ['followme', 'ragepowder'];
-const WEATHER_ABILITIES: Record<string, string> = {
-  drought: 'Sol', drizzle: 'Lluvia', sandstream: 'Arena', snowwarning: 'Nieve', megasol: 'Sol',
-};
-const WEATHER_MOVES: Record<string, string> = {
-  sunnyday: 'Sol', raindance: 'Lluvia', sandstorm: 'Arena', snowscape: 'Nieve',
-};
-
-export interface Check {
-  label: string;
-  ok: boolean | null; // null = informativo
-  detail: string;
-}
-
-const nameOf = (set: PokemonSet) => (set.species ? SPECIES[set.species]?.nameEs : '') ?? '';
-
-export function teamChecks(team: Team): Check[] {
-  const members = team.members.filter((m) => m.species);
-  const withMove = (ids: string[]) =>
-    members.filter((m) => m.moves.some((mv) => mv && ids.includes(mv)));
-  const withAbility = (ids: string[]) =>
-    members.filter((m) => {
-      const mega = megaFor(m);
-      return (m.ability && ids.includes(m.ability)) || (mega && mega.abilities.some((a) => ids.includes(a)));
-    });
-  const list = (ms: PokemonSet[]) => ms.map(nameOf).join(', ');
-  const checks: Check[] = [];
-
-  const megas = members.filter((m) => megaFor(m));
-  checks.push({
-    label: 'Megas',
-    ok: megas.length > 0 ? true : null,
-    detail: megas.length === 0
-      ? 'Ninguna mega en el equipo.'
-      : `${megas.length}: ${list(megas)}${megas.length > 1 ? ' (en combate solo puedes megaevolucionar a uno)' : ''}`,
-  });
-
-  const items = members.map((m) => m.item).filter(Boolean) as string[];
-  const dup = [...new Set(items.filter((it, i) => items.indexOf(it) !== i))];
-  checks.push({
-    label: 'Objetos sin repetir',
-    ok: dup.length === 0,
-    detail: dup.length === 0 ? 'Correcto.' : `Repetidos: ${dup.map((d) => ITEMS[d]?.nameEs ?? d).join(', ')}`,
-  });
-
-  const fakeOut = withMove(['fakeout']);
-  checks.push({label: 'Sorpresa', ok: fakeOut.length > 0, detail: fakeOut.length ? list(fakeOut) : 'Nadie lleva Sorpresa.'});
-
-  const intim = withAbility(['intimidate']);
-  checks.push({label: 'Intimidación', ok: intim.length > 0, detail: intim.length ? list(intim) : 'Nadie tiene Intimidación.'});
-
-  const speed = withMove(SPEED_CONTROL);
-  checks.push({
-    label: 'Control de velocidad',
-    ok: speed.length > 0,
-    detail: speed.length
-      ? members.flatMap((m) => m.moves.filter((mv) => mv && SPEED_CONTROL.includes(mv)).map((mv) => `${MOVES[mv!]?.nameEs} (${nameOf(m)})`)).join(', ')
-      : 'Sin Viento Afín, Espacio Raro, Viento Hielo...',
-  });
-
-  const antiTR = withMove(ANTI_TR);
-  checks.push({
-    label: 'Respuesta a Espacio Raro',
-    ok: antiTR.length > 0,
-    detail: antiTR.length
-      ? members.flatMap((m) => m.moves.filter((mv) => mv && ANTI_TR.includes(mv)).map((mv) => `${MOVES[mv!]?.nameEs} (${nameOf(m)})`)).join(', ')
-      : 'Sin Mofa, Espacio Raro propio, Otra Vez...',
-  });
-
-  const antiPrio = [...withAbility(ANTI_PRIORITY_ABILITIES), ...withMove(ANTI_PRIORITY_MOVES)];
-  checks.push({
-    label: 'Freno a prioridades',
-    ok: antiPrio.length > 0 ? true : null,
-    detail: antiPrio.length ? list([...new Set(antiPrio)]) : 'Nada que bloquee prioridades (Paso Psíquico, Cola Armadura...). No siempre hace falta.',
-  });
-
-  const redir = withMove(REDIRECTION);
-  if (redir.length) checks.push({label: 'Redirección', ok: true, detail: list(redir)});
-
-  const weather = new Set<string>();
-  members.forEach((m) => {
-    const abilities = [m.ability, ...(megaFor(m)?.abilities ?? [])];
-    abilities.forEach((a) => a && WEATHER_ABILITIES[a] && weather.add(`${WEATHER_ABILITIES[a]} (${ABILITIES[a]?.nameEs}, ${nameOf(m)})`));
-    m.moves.forEach((mv) => mv && WEATHER_MOVES[mv] && weather.add(`${WEATHER_MOVES[mv]} (${MOVES[mv]?.nameEs}, ${nameOf(m)})`));
-  });
-  checks.push({label: 'Clima', ok: null, detail: weather.size ? [...weather].join(', ') : 'El equipo no pone clima.'});
-
-  const incomplete = members.filter((m) => m.moves.filter(Boolean).length < 4 || !m.item);
-  if (members.length < 6 || incomplete.length) {
-    checks.push({
-      label: 'Equipo completo',
-      ok: false,
-      detail: [
-        members.length < 6 ? `${members.length}/6 Pokémon` : '',
-        incomplete.length ? `Faltan objetos o movimientos: ${list(incomplete)}` : '',
-      ].filter(Boolean).join('. '),
-    });
-  }
-  return checks;
 }
 
 export type {Mega, Species};

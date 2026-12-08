@@ -1,7 +1,8 @@
 import {Generations, Pokemon} from '@smogon/calc';
 import {describe, expect, it} from 'vitest';
 import {exportTeam, importTeam} from './showdown';
-import {battleForm, calcStats, effectiveness, newTeam, teamChecks} from './team';
+import {DEFAULT_CHECKLIST, newRule, runChecklist} from './checks';
+import {battleForm, calcStats, effectiveness, newTeam} from './team';
 
 const PASTE = `Incineroar @ Sitrus Berry
 Ability: Intimidate
@@ -76,10 +77,19 @@ describe('resumen del equipo', () => {
     const t = newTeam();
     const {members} = importTeam(PASTE);
     t.members = [members[0], members[1], {...members[0], species: 'garchomp', item: 'sitrusberry'}, ...t.members.slice(3)];
-    const checks = Object.fromEntries(teamChecks(t).map((c) => [c.label, c.ok]));
+    const checks = Object.fromEntries(runChecklist(t, DEFAULT_CHECKLIST).map((c) => [c.label, c.ok]));
     expect(checks['Sorpresa']).toBe(true);
     expect(checks['Intimidación']).toBe(true);
     expect(checks['Objetos sin repetir']).toBe(false);
+  });
+
+  it('admite comprobaciones propias y ocultar las integradas', () => {
+    const t = newTeam();
+    t.members = [...importTeam(PASTE).members, ...t.members.slice(2)];
+    const protect = {...newRule(), label: 'Protección', moves: ['protect'], required: true};
+    const wideGuard = {...newRule(), label: 'Vasta Guardia', moves: ['wideguard'], required: true};
+    const res = runChecklist(t, {rules: [protect, wideGuard], hiddenBuiltins: ['megas', 'items', 'weather', 'complete']});
+    expect(res.map((c) => [c.label, c.ok])).toEqual([['Protección', true], ['Vasta Guardia', false]]);
   });
 });
 

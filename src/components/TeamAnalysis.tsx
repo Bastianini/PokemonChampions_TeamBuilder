@@ -1,13 +1,14 @@
 import {useState} from 'react';
 import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
-import {battleForm, calcStats, effectiveness, teamChecks, type Team} from '../lib/team';
+import {runChecklist, type Checklist} from '../lib/checks';
+import {battleForm, calcStats, effectiveness, type Team} from '../lib/team';
 import {PokemonIcon} from './ui';
 
 const fmt = (m: number) => (m === 0 ? '0' : m === 0.25 ? '¼' : m === 0.5 ? '½' : m === 1 ? '' : `×${m}`);
 const cellClass = (m: number) =>
   m === 0 ? 'imm' : m < 1 ? (m <= 0.25 ? 'res2' : 'res') : m > 1 ? (m >= 4 ? 'weak2' : 'weak') : '';
 
-export function TeamAnalysis({team}: {team: Team}) {
+export function TeamAnalysis({team, checklist, onEditChecklist}: {team: Team; checklist: Checklist; onEditChecklist: () => void}) {
   const [useMega, setUseMega] = useState(true);
   const forms = team.members
     .map((m) => ({set: m, bf: battleForm(m, useMega)}))
@@ -20,7 +21,7 @@ export function TeamAnalysis({team}: {team: Team}) {
     return {type, mults, weak, resist, danger: weak >= 3 || (weak >= 2 && resist === 0)};
   });
   const dangers = rows.filter((r) => r.danger);
-  const checks = teamChecks(team);
+  const checks = runChecklist(team, checklist);
 
   const speeds = forms
     .map(({set, bf}) => ({name: bf.form.name, nameEs: bf.isMega ? bf.form.nameEs : SPECIES[set.species!].nameEs, spe: calcStats(bf.form, set).spe}))
@@ -29,10 +30,13 @@ export function TeamAnalysis({team}: {team: Team}) {
   return (
     <div className="analysis">
       <section className="card">
-        <h3>Resumen del equipo</h3>
+        <div className="card-head">
+          <h3>Resumen del equipo</h3>
+          <button className="link-btn" onClick={onEditChecklist}>Editar</button>
+        </div>
         <ul className="checks">
           {checks.map((c) => (
-            <li key={c.label} className={c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'info'}>
+            <li key={c.key} className={c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'info'}>
               <span className="check-icon">{c.ok === true ? '✓' : c.ok === false ? '!' : 'i'}</span>
               <div><b>{c.label}</b><span>{c.detail}</span></div>
             </li>

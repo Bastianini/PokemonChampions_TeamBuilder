@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {DEFAULT_CHECKLIST, type Checklist} from './checks';
 import {newTeam, type Team} from './team';
 
 const KEY = 'champions-teambuilder:teams';
@@ -25,4 +26,30 @@ export function useTeams() {
     }
   }, [teams]);
   return [teams, setTeams] as const;
+}
+
+const CHECKLIST_KEY = 'champions-teambuilder:checklist';
+
+/** Lista de comprobaciones del resumen (común a todos los equipos) */
+export function useChecklist() {
+  const [list, setList] = useState<Checklist>(() => {
+    try {
+      const raw = localStorage.getItem(CHECKLIST_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Checklist;
+        if (Array.isArray(parsed.rules)) return {rules: parsed.rules, hiddenBuiltins: parsed.hiddenBuiltins ?? []};
+      }
+    } catch {
+      /* ignorar */
+    }
+    return DEFAULT_CHECKLIST;
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(list));
+    } catch {
+      /* ignorar */
+    }
+  }, [list]);
+  return [list, setList] as const;
 }

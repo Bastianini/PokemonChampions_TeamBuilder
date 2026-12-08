@@ -1,8 +1,9 @@
 import {useMemo, useState} from 'react';
 import {DATA, SPECIES, type Species} from './lib/data';
 import {exportTeam, importTeam} from './lib/showdown';
-import {useTeams} from './lib/storage';
+import {useChecklist, useTeams} from './lib/storage';
 import {emptySet, megaFor, newTeam, setForSpecies, type PokemonSet, type Team} from './lib/team';
+import {ChecklistEditor} from './components/ChecklistEditor';
 import {Pokedex} from './components/Pokedex';
 import {SetEditor} from './components/SetEditor';
 import {TeamAnalysis} from './components/TeamAnalysis';
@@ -12,11 +13,12 @@ type Tab = 'team' | 'dex';
 
 export default function App() {
   const [teams, setTeams] = useTeams();
+  const [checklist, setChecklist] = useChecklist();
   const [teamId, setTeamId] = useState(teams[0].id);
   const [slot, setSlot] = useState(0);
   const [openSearch, setOpenSearch] = useState(false);
   const [tab, setTab] = useState<Tab>('team');
-  const [dialog, setDialog] = useState<null | 'import' | 'export'>(null);
+  const [dialog, setDialog] = useState<null | 'import' | 'export' | 'checklist'>(null);
   const [sidebar, setSidebar] = useState(false);
 
   const team = teams.find((t) => t.id === teamId) ?? teams[0];
@@ -133,13 +135,14 @@ export default function App() {
                     />
                   </div>
                 </div>
-                <TeamAnalysis team={team} />
+                <TeamAnalysis team={team} checklist={checklist} onEditChecklist={() => setDialog('checklist')} />
               </div>
             </>
           )}
         </main>
       </div>
 
+      {dialog === 'checklist' && <ChecklistEditor list={checklist} onChange={setChecklist} onClose={() => setDialog(null)} />}
       {dialog === 'export' && <ExportDialog team={team} onClose={() => setDialog(null)} />}
       {dialog === 'import' && (
         <ImportDialog

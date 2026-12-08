@@ -11,7 +11,7 @@ Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en es
   - Naturaleza, habilidad, objeto y 4 movimientos (solo los que aprende en Champions).
   - Megaevoluciones: al llevar la megapiedra se ven las stats, el tipo y la habilidad de la mega.
   - Aviso de objetos repetidos (Item Clause).
-- **Resumen del equipo**: comprueba si tienes Sorpresa, Intimidación, control de velocidad, respuesta a Espacio Raro, freno a prioridades, clima y megas.
+- **Resumen del equipo personalizable**: por defecto comprueba Sorpresa, Intimidación, control de velocidad, respuesta a Espacio Raro, freno a prioridades, redirección, clima y megas. Puedes editar, añadir o quitar comprobaciones (cualquier movimiento o habilidad).
 - **Tabla de debilidades** del equipo, con o sin megas, teniendo en cuenta habilidades (Levitación, Absorbe Agua, Sebo, Filtro...). Marca las debilidades compartidas.
 - **Velocidades** del equipo, con Viento Afín y a +1.
 - **Pokédex** de la regulación actual: buscar por nombre, habilidad o movimiento, filtrar por tipo, ordenar por stats, y ver movimientos, habilidades y megas de cada Pokémon.

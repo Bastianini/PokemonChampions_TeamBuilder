@@ -1,0 +1,135 @@
+// Resumen del equipo personalizable.
+// Cada comprobación busca movimientos y/o habilidades en el equipo.
+// Las "integradas" (megas, objetos, clima, equipo completo) no se editan, solo se ocultan.
+import {ABILITIES, ITEMS, MOVES, SPECIES} from './data';
+import {megaFor, type PokemonSet, type Team} from './team';
+
+export interface CheckRule {
+  id: string;
+  label: string;
+  moves: string[];
+  abilities: string[];
+  /** Obligatoria: sale en rojo si nadie la cumple. Opcional: solo informa. */
+  required: boolean;
+  /** Mensaje cuando nadie la cumple */
+  hint: string;
+}
+
+export type BuiltinId = 'megas' | 'items' | 'weather' | 'complete';
+
+export interface Checklist {
+  rules: CheckRule[];
+  hiddenBuiltins: BuiltinId[];
+}
+
+export const BUILTIN_LABELS: Record<BuiltinId, string> = {
+  megas: 'Megas',
+  items: 'Objetos sin repetir',
+  weather: 'Clima',
+  complete: 'Equipo completo',
+};
+
+export const DEFAULT_CHECKLIST: Checklist = {
+  hiddenBuiltins: [],
+  rules: [
+    {id: 'fakeout', label: 'Sorpresa', moves: ['fakeout'], abilities: [], required: true, hint: 'Nadie lleva Sorpresa.'},
+    {id: 'intimidate', label: 'Intimidación', moves: [], abilities: ['intimidate'], required: true, hint: 'Nadie tiene Intimidación.'},
+    {
+      id: 'speed', label: 'Control de velocidad', required: true, abilities: [],
+      moves: ['tailwind', 'trickroom', 'icywind', 'electroweb', 'thunderwave', 'scaryface', 'bulldoze', 'rocktomb', 'glare', 'nuzzle', 'lowsweep'],
+      hint: 'Sin Viento Afín, Espacio Raro, Viento Hielo...',
+    },
+    {id: 'antitr', label: 'Respuesta a Espacio Raro', moves: ['taunt', 'imprison', 'trickroom', 'encore'], abilities: [], required: true, hint: 'Sin Mofa, Espacio Raro propio, Otra Vez...'},
+    {
+      id: 'antiprio', label: 'Freno a prioridades', moves: ['quickguard'], required: false,
+      abilities: ['psychicsurge', 'armortail', 'queenlymajesty', 'dazzling'],
+      hint: 'Nada que bloquee prioridades (Psicogénesis, Cola Armadura, Anticipo...). No siempre hace falta.',
+    },
+    {id: 'redirection', label: 'Redirección', moves: ['followme', 'ragepowder'], abilities: [], required: false, hint: 'Sin Señuelo ni Polvo Ira.'},
+  ].map((r) => ({...r, moves: r.moves.filter((m) => MOVES[m]), abilities: r.abilities.filter((a) => ABILITIES[a])})),
+};
+
+export const newRule = (): CheckRule => ({
+  id: crypto.randomUUID(), label: 'Nueva comprobación', moves: [], abilities: [], required: true, hint: '',
+});
+
+export interface CheckResult {
+  key: string;
+  label: string;
+  ok: boolean | null; // null = informativo
+  detail: string;
+}
+
+const WEATHER_ABILITIES: Record<string, string> = {
+  drought: 'Sol', drizzle: 'Lluvia', sandstream: 'Arena', snowwarning: 'Nieve', megasol: 'Sol',
+};
+const WEATHER_MOVES: Record<string, string> = {
+  sunnyday: 'Sol', raindance: 'Lluvia', sandstorm: 'Arena', snowscape: 'Nieve',
+};
+
+const nameOf = (set: PokemonSet) => (set.species ? SPECIES[set.species]?.nameEs : '') ?? '';
+/** Habilidades que puede tener en combate: la elegida y la de su mega */
+const abilitiesOf = (m: PokemonSet) => [m.ability, ...(megaFor(m)?.abilities ?? [])].filter(Boolean) as string[];
+
+function evalRule(rule: CheckRule, members: PokemonSet[]): CheckResult {
+  const hits: string[] = [];
+  for (const m of members) {
+    for (const mv of m.moves) if (mv && rule.moves.includes(mv)) hits.push(`${MOVES[mv]?.nameEs ?? mv} (${nameOf(m)})`);
+    for (const a of new Set(abilitiesOf(m))) if (rule.abilities.includes(a)) hits.push(`${ABILITIES[a]?.nameEs ?? a} (${nameOf(m)})`);
+  }
+  const empty = rule.moves.length + rule.abilities.length === 0;
+  return {
+    key: rule.id,
+    label: rule.label,
+    ok: empty ? null : hits.length > 0 ? true : rule.required ? false : null,
+    detail: empty ? 'Sin movimientos ni habilidades: edítala para añadirlos.'
+      : hits.length ? hits.join(', ') : (rule.hint || 'Nadie en el equipo lo cumple.'),
+  };
+}
+
+export function runChecklist(team: Team, list: Checklist): CheckResult[] {
+  const members = team.members.filter((m) => m.species);
+  const show = (id: BuiltinId) => !list.hiddenBuiltins.includes(id);
+  const out: CheckResult[] = [];
+
+  if (show('megas')) {
+    const megas = members.filter((m) => megaFor(m));
+    out.push({
+      key: 'megas', label: 'Megas', ok: megas.length > 0 ? true : null,
+      detail: megas.length === 0 ? 'Ninguna mega en el equipo.'
+        : `${megas.length}: ${megas.map(nameOf).join(', ')}${megas.length > 1 ? ' (en combate solo puedes megaevolucionar a uno)' : ''}`,
+    });
+  }
+  if (show('items')) {
+    const items = members.map((m) => m.item).filter(Boolean) as string[];
+    const dup = [...new Set(items.filter((it, i) => items.indexOf(it) !== i))];
+    out.push({
+      key: 'items', label: 'Objetos sin repetir', ok: dup.length === 0,
+      detail: dup.length === 0 ? 'Correcto.' : `Repetidos: ${dup.map((d) => ITEMS[d]?.nameEs ?? d).join(', ')}`,
+    });
+  }
+
+  for (const rule of list.rules) out.push(evalRule(rule, members));
+
+  if (show('weather')) {
+    const weather = new Set<string>();
+    for (const m of members) {
+      for (const a of abilitiesOf(m)) if (WEATHER_ABILITIES[a]) weather.add(`${WEATHER_ABILITIES[a]} (${ABILITIES[a]?.nameEs}, ${nameOf(m)})`);
+      for (const mv of m.moves) if (mv && WEATHER_MOVES[mv]) weather.add(`${WEATHER_MOVES[mv]} (${MOVES[mv]?.nameEs}, ${nameOf(m)})`);
+    }
+    out.push({key: 'weather', label: 'Clima', ok: null, detail: weather.size ? [...weather].join(', ') : 'El equipo no pone clima.'});
+  }
+  if (show('complete')) {
+    const incomplete = members.filter((m) => m.moves.filter(Boolean).length < 4 || !m.item);
+    if (members.length < 6 || incomplete.length) {
+      out.push({
+        key: 'complete', label: 'Equipo completo', ok: false,
+        detail: [
+          members.length < 6 ? `${members.length}/6 Pokémon` : '',
+          incomplete.length ? `Faltan objetos o movimientos: ${incomplete.map(nameOf).join(', ')}` : '',
+        ].filter(Boolean).join('. '),
+      });
+    }
+  }
+  return out;
+}
