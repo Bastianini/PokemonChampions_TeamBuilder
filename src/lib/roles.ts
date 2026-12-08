@@ -27,6 +27,9 @@ export const ROLES: Record<RoleId, {label: string; desc: string}> = {
   bulky: {label: 'Aguanta', desc: 'Buenas defensas: entra y resiste golpes'},
 };
 
+/** Rasgos de composición: importa cuántos miembros los tienen, no solo si alguno los tiene */
+export const TRAITS: RoleId[] = ['physical', 'special', 'fast', 'slow', 'bulky'];
+
 /** Estilos de equipo y los roles que suelen necesitar */
 export const STYLES: {id: string; label: string; roles: RoleId[]}[] = [
   {id: 'balance', label: 'Balance', roles: ['fakeout', 'intimidate', 'speed', 'pivot', 'physical', 'special', 'spread', 'bulky']},

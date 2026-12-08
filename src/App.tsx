@@ -10,7 +10,7 @@ import {Meta} from './components/Meta';
 import {Pokedex} from './components/Pokedex';
 import {Speeds} from './components/Speeds';
 import {SetEditor} from './components/SetEditor';
-import {AdviceCard, CoverageCard} from './components/TeamAdvice';
+import {AdviceCard, CoverageCard, SimilarTeamsCard} from './components/TeamAdvice';
 import {TeamAnalysis} from './components/TeamAnalysis';
 import {Modal, PokemonIcon} from './components/ui';
 
@@ -146,6 +146,7 @@ export default function App() {
                   </div>
                   <AdviceCard team={team} checklist={checklist} onApply={(i, set) => { updateMember(i, set); setSlot(i); }} />
                   <CoverageCard team={team} />
+                  <SimilarTeamsCard team={team} onLoad={(name, sets) => addTeam({...newTeam(name), members: [...sets, ...Array.from({length: Math.max(0, 6 - sets.length)}, emptySet)].slice(0, 6)})} />
                   <div className="card">
                     <h3>Notas</h3>
                     <textarea

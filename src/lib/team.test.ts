@@ -205,3 +205,33 @@ describe('cambios sugeridos', () => {
     expect(cov.Grass).toBe(2); // Envite Ígneo
   });
 });
+
+describe('equipos de torneo', () => {
+  it('detecta arquetipos con reglas objetivas', async () => {
+    const {archetypeOf} = await import('./teams');
+    const tr = importTeam(`Farigiraf
+Ability: Armor Tail
+- Trick Room
+
+Torkoal
+Ability: Drought
+- Eruption`).members;
+    expect(archetypeOf(tr)).toBe('trickroom');
+    const sun = importTeam(`Charizard @ Charizardite Y
+Ability: Blaze
+- Heat Wave`).members;
+    expect(archetypeOf(sun)).toBe('weather'); // Sequía de la mega
+    const tw = importTeam(`Whimsicott
+Ability: Prankster
+- Tailwind`).members;
+    expect(archetypeOf(tw)).toBe('tailwind');
+  });
+
+  it('los roles de cada estilo salen de los equipos de torneo', async () => {
+    const {styleStats, TOUR_TEAMS} = await import('./teams');
+    if (TOUR_TEAMS.length < 50) return; // sin datos descargados
+    const tr = styleStats().find((s) => s.id === 'trickroom')!;
+    expect(tr.roles).toContain('trickroom');
+    expect(tr.counts.slow).toBeGreaterThanOrEqual(2);
+  });
+});

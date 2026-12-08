@@ -398,3 +398,11 @@ a.btn { text-decoration: none; display: inline-block; }
 .base-mon { display: inline-flex; align-items: center; font-size: 13px; white-space: nowrap; }
 .base-mon .pkm-icon { margin: -6px 0; }
 .base-mon.me { font-weight: 800; color: var(--accent); }
+
+.similar { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.similar-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.similar-mons { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.similar-mons > span:not(.muted) { opacity: .45; }
+.similar-mons > span.shared { opacity: 1; background: rgba(242,193,78,.18); border-radius: 6px; }
+.similar-mons .link-btn { margin-left: 8px; }
+.k-torneo { background: #23506b; }

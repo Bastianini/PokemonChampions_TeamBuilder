@@ -1,8 +1,9 @@
 import {useState} from 'react';
 import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
 import {runChecklist, type Checklist} from '../lib/checks';
-import {ROLES, STYLES, type RoleId} from '../lib/roles';
-import {teamRoles, teamThreats} from '../lib/suggest';
+import {ROLES, TRAITS, type RoleId} from '../lib/roles';
+import {TEAMS, styleStats} from '../lib/teams';
+import {targetRoles, teamRoles, teamStyle, teamThreats} from '../lib/suggest';
 import {battleForm, calcStats, effectiveness, type Team} from '../lib/team';
 import {PokemonIcon} from './ui';
 
@@ -18,8 +19,11 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
   onUpdateTeam: (patch: Partial<Team>) => void;
 }) {
   const [editRoles, setEditRoles] = useState(false);
-  const style = STYLES.find((s) => s.id === (team.style ?? 'balance')) ?? STYLES[0];
-  const target = (team.roleTarget as RoleId[] | undefined) ?? style.roles;
+  const stats = styleStats();
+  const auto = !team.style || team.style === 'auto';
+  const style = stats.find((s) => s.id === teamStyle(team)) ?? stats[0];
+  const target = targetRoles(team);
+  const fromData = style.teams >= 15;
   const custom = !!team.roleTarget;
   const roles = teamRoles(team);
   const threats = teamThreats(team);
@@ -63,11 +67,12 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
           <div className="card-head">
             <h3>Roles del equipo</h3>
             <div className="style-pick">
-              <select value={custom ? 'custom' : style.id} onChange={(e) => {
+              <select value={custom ? 'custom' : auto ? 'auto' : style.id} onChange={(e) => {
                 if (e.target.value === 'custom') onUpdateTeam({roleTarget: [...target]});
                 else onUpdateTeam({style: e.target.value, roleTarget: undefined});
               }}>
-                {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                <option value="auto">Automático ({stats.find((s) => s.id === teamStyle({...team, style: 'auto'}))?.label})</option>
+                {stats.map((s) => <option key={s.id} value={s.id}>{s.label}{s.teams ? ` · ${s.teams} equipos` : ''}</option>)}
                 <option value="custom">Personalizado</option>
               </select>
               <button className="link-btn" onClick={() => setEditRoles((v) => !v)}>{editRoles ? 'Hecho' : 'Elegir roles'}</button>
@@ -75,13 +80,18 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
           </div>
           {editRoles && (
             <div className="role-editor">
-              <p className="hint">Marca los roles que quieres que tenga este equipo. Al tocar alguno pasa a "Personalizado".</p>
+              <p className="hint">
+                Marca los roles que quieres que tenga este equipo (al tocar alguno pasa a "Personalizado").
+                {style.teams > 0 && ` El % es cuántos equipos de torneo de ${style.label} lo tienen (${style.teams} equipos).`}
+              </p>
               <div className="role-checks">
                 {(Object.keys(ROLES) as RoleId[]).map((r) => (
                   <label key={r} className="mega-toggle" title={ROLES[r].desc}>
                     <input type="checkbox" checked={target.includes(r)} onChange={(e) => onUpdateTeam({
                       roleTarget: e.target.checked ? [...target, r] : target.filter((x) => x !== r),
-                    })} /> {ROLES[r].label}
+                    })} /> {ROLES[r].label}{style.teams > 0 && (TRAITS.includes(r)
+                      ? <small className="muted"> suelen llevar {style.counts[r] ?? 0}</small>
+                      : style.freq[r] !== undefined && <small className="muted"> {style.freq[r]} %</small>)}
                   </label>
                 ))}
               </div>
@@ -100,8 +110,17 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
             ))}
           </ul>
           {roles.missing.length > 0
-            ? <p className="warn small-warn">Le falta para tu estilo ({custom ? 'personalizado' : style.label}): {roles.missing.map((r) => ROLES[r].label).join(', ')}</p>
+            ? <p className="warn small-warn">Le falta para tu estilo ({custom ? 'personalizado' : style.label}): {roles.missing.map((r) => {
+              const sh = roles.short.find(([x]) => x === r);
+              if (sh) return `${ROLES[r].label} (tienes ${sh[1]}, suelen llevar ${sh[2]})`;
+              return `${ROLES[r].label}${!custom && style.freq[r] !== undefined && fromData ? ` (lo tiene el ${style.freq[r]} %)` : ''}`;
+            }).join(', ')}</p>
             : <p className="good">Tiene todos los roles de tu estilo ({custom ? 'personalizado' : style.label}).</p>}
+          <p className="hint">
+            {custom ? 'Roles elegidos a mano.'
+              : fromData ? `Según ${style.teams} equipos top de torneo de ${style.label} (${TEAMS.source}): roles que tiene al menos la mitad, y cuántos rápidos, lentos, atacantes y Pokémon que aguantan suelen llevar.`
+              : 'Plantilla general: aún no hay suficientes equipos de torneo de este estilo para sacarlo de los datos.'}
+          </p>
         </section>
       )}
 

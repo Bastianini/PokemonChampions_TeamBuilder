@@ -1,6 +1,7 @@
 // Sinergias del equipo: roles, cobertura frente al meta, combos y núcleos defensivos.
 import {ABILITIES, MOVES, SPECIES, SPECIES_LIST, TYPE_NAMES, TYPES, type Species, type SpeciesBase} from './data';
-import {BALANCE_ROLES, ROLES, STYLES, rolesOf, type RoleId} from './roles';
+import {ROLES, TRAITS, rolesOf, type RoleId} from './roles';
+import {archetypeOf, styleStats, tournamentPartners} from './teams';
 import {battleForm, effectiveness, type PokemonSet, type Team} from './team';
 import {USAGE, USAGE_BY_ID, commonSet} from './usage';
 
@@ -46,9 +47,25 @@ export function sharedWeaknesses(team: Team): string[] {
 
 // ---------- Roles ----------
 
+/** Estilo efectivo del equipo: el elegido o, en automático, el detectado */
+export function teamStyle(team: Team): string {
+  if (team.style && team.style !== 'auto') return team.style;
+  const sets = team.members.filter((m) => m.species);
+  return sets.length ? archetypeOf(sets) : 'balance';
+}
+
+/** Roles que debería tener el equipo según su estilo (de los equipos de torneo si hay datos) */
+export function targetRoles(team: Team): RoleId[] {
+  if (team.roleTarget) return team.roleTarget as RoleId[];
+  const id = teamStyle(team);
+  return styleStats().find((s) => s.id === id)?.roles ?? styleStats()[0].roles;
+}
+
 export interface TeamRoles {
   byMember: {name: string; formName: string; roles: RoleId[]}[];
   missing: RoleId[];
+  /** Rasgos de los que tienes menos de los habituales: [rasgo, tienes, suelen llevar] */
+  short: [RoleId, number, number][];
 }
 
 export function teamRoles(team: Team): TeamRoles {
@@ -56,8 +73,20 @@ export function teamRoles(team: Team): TeamRoles {
   const byMember = ms.map((m) => ({name: m.name, formName: m.form.name, roles: rolesOf(m.set, m.form, m.ability)}));
   const have = new Set(byMember.flatMap((m) => m.roles));
   if (have.has('trickroom')) have.add('speed'); // Espacio Raro también es control de velocidad
-  const target = (team.roleTarget as RoleId[] | undefined) ?? STYLES.find((s) => s.id === team.style)?.roles ?? BALANCE_ROLES;
-  return {byMember, missing: ms.length ? target.filter((r) => !have.has(r)) : []};
+  const target = targetRoles(team);
+  if (!ms.length) return {byMember, missing: [], short: []};
+  // Rasgos (rápido, lento, aguanta, atacantes): por número de miembros
+  const counts = team.roleTarget ? null : styleStats().find((s) => s.id === teamStyle(team))?.counts;
+  const short: [RoleId, number, number][] = [];
+  if (counts) {
+    for (const r of TRAITS) {
+      const want = counts[r] ?? 0;
+      const got = byMember.filter((m) => m.roles.includes(r)).length;
+      if (want > 0 && got < want) short.push([r, got, want]);
+    }
+  }
+  const missing = target.filter((r) => (counts && TRAITS.includes(r) ? false : !have.has(r)));
+  return {byMember, missing: [...missing, ...short.map(([r]) => r)], short};
 }
 
 // ---------- Amenazas del meta ----------
@@ -160,7 +189,7 @@ function abuses(set: PokemonSet, form: SpeciesBase, ability: string | null, kind
 
 // ---------- Sugerencias ----------
 
-export type ReasonKind = 'rol' | 'cobertura' | 'combo' | 'defensa' | 'meta';
+export type ReasonKind = 'rol' | 'cobertura' | 'combo' | 'defensa' | 'meta' | 'torneo';
 export interface Reason { kind: ReasonKind; text: string }
 
 export interface Suggestion {
@@ -297,6 +326,13 @@ export function suggest(team: Team, limit = 8): Suggestion[] {
         score += mates.reduce((n, x) => n + x.v / 25, 0);
         reasons.push({kind: 'meta', text: `Se juega mucho junto a ${mates.map((x) => `${x.m.name} (${Math.round(x.v)} %)`).join(', ')}`});
       }
+    }
+
+    // 6. Va junto a los tuyos en equipos de torneo que quedaron arriba
+    const tp = tournamentPartners(team, s.id);
+    if (tp.count >= 2) {
+      score += Math.min(6, tp.count / 2);
+      reasons.push({kind: 'torneo', text: `En ${tp.count} equipos de torneo top junto a ${tp.with.join(', ')}`});
     }
 
     // Sin roles nuevos ni combos, la sinergia es pobre: no se sugiere

@@ -4,6 +4,8 @@ import {offensiveCoverage, teamAdvice} from '../lib/advice';
 import type {Checklist} from '../lib/checks';
 import type {PokemonSet, Team} from '../lib/team';
 import {USAGE} from '../lib/usage';
+import {CURRENT_TEAMS, TEAMS, similarTeams, toSet} from '../lib/teams';
+import {SPECIES} from '../lib/data';
 import {PokemonIcon} from './ui';
 
 export function AdviceCard({team, checklist, onApply}: {
@@ -69,6 +71,45 @@ export function CoverageCard({team}: {team: Team}) {
         ? <p className="warn small-warn">Nadie pega supereficaz a: {noSE.map((c) => TYPES[c.type].nameEs).join(', ')}</p>
         : <p className="good">Pegas supereficaz a todos los tipos.</p>}
       <p className="hint">Mejor golpe del equipo contra cada tipo (pasa el ratón para ver quién y con qué).</p>
+    </section>
+  );
+}
+
+export function SimilarTeamsCard({team, onLoad}: {team: Team; onLoad: (name: string, sets: PokemonSet[]) => void}) {
+  const list = useMemo(() => similarTeams(team), [team]);
+  if (!TEAMS.teams.length || !team.members.some((m) => m.species)) return null;
+  const mine = new Set(team.members.map((m) => m.species));
+  return (
+    <section className="card">
+      <h3>Equipos de torneo parecidos</h3>
+      {list.length === 0 ? (
+        <p className="muted">Ningún equipo top de torneo comparte 2 o más Pokémon con el tuyo. ¡Eres original!</p>
+      ) : (
+        <ul className="similar">
+          {list.map(({team: t, shared}) => (
+            <li key={`${t.id}-${t.pl}`}>
+              <div className="similar-head">
+                <b>{t.pl}.º</b> <span>{t.player}</span>
+                <span className="muted small">{t.rec} · {t.t} ({t.p} jugadores, {t.d}{t.r !== TEAMS.currentReg ? `, Reg ${t.r}` : ''})</span>
+              </div>
+              <div className="similar-mons">
+                {t.m.map((m, i) => (
+                  <span key={i} className={mine.has(m.s) ? 'shared' : ''} title={SPECIES[m.s]?.nameEs}>
+                    <PokemonIcon name={SPECIES[m.s]?.name ?? m.s} />
+                  </span>
+                ))}
+                <span className="muted small">comparte {shared.length}</span>
+                <a className="link-btn" href={`https://play.limitlesstcg.com/tournament/${t.id}/standings`} target="_blank" rel="noreferrer">ver ↗</a>
+                <button className="link-btn" onClick={() => onLoad(`${t.player} (${t.pl}.º ${t.t})`, t.m.map(toSet))}>Cargar como equipo nuevo</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">
+        Equipos que quedaron en el top 8 o el mejor cuarto de torneos de {TEAMS.tournaments} torneos de Limitless
+        ({CURRENT_TEAMS.length} equipos de la Reg {TEAMS.currentReg}). Al cargarlos, los puntos de stats son los más usados de cada Pokémon.
+      </p>
     </section>
   );
 }

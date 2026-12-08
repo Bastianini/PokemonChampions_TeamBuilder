@@ -3,7 +3,7 @@
 import {MOVES, SPECIES, TYPE_NAMES, TYPES, type Species} from './data';
 import {runChecklist, type Checklist} from './checks';
 import {ROLES, type RoleId} from './roles';
-import {sharedWeaknesses, suggest, teamRoles, teamThreats} from './suggest';
+import {sharedWeaknesses, suggest, teamRoles, teamStyle, teamThreats} from './suggest';
 import {effectiveness, type PokemonSet, type Team} from './team';
 import {commonSet} from './usage';
 
@@ -107,7 +107,10 @@ function diff(before: Snapshot, after: Snapshot): {pros: string[]; cons: string[
   return {pros, cons};
 }
 
-export function teamAdvice(team: Team, checklist: Checklist, limit = 5): Advice[] {
+export function teamAdvice(input: Team, checklist: Checklist, limit = 5): Advice[] {
+  // El estilo se fija al actual: si no, meter un Pokémon de clima cambiaría el estilo "automático"
+  // y se compararía con otros roles
+  const team: Team = input.roleTarget ? input : {...input, style: teamStyle(input)};
   const filled = team.members.map((m, i) => ({m, i})).filter(({m}) => m.species);
   if (filled.length === 0) return [];
   const before = snapshot(team, checklist);
@@ -134,8 +137,8 @@ export function teamAdvice(team: Team, checklist: Checklist, limit = 5): Advice[
     }
     if (!best || best.gain <= 0) continue;
     // Motivos de sinergia (combos, cobertura...) que no salen en la comparación
-    const extra = c.reasons.filter((r) => r.kind === 'combo' || r.kind === 'meta').map((r) => r.text);
-    best.pros.push(...extra.slice(0, 2));
+    const extra = c.reasons.filter((r) => r.kind === 'torneo' || r.kind === 'combo' || r.kind === 'meta').map((r) => r.text);
+    best.pros.push(...extra.slice(0, 3));
     if (best.pros.length) out.push(best);
   }
   return out.sort((a, b) => b.gain - a.gain).slice(0, limit);
