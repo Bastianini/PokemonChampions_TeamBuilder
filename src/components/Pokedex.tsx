@@ -15,9 +15,12 @@ export function Pokedex({onAdd}: {onAdd: (s: Species) => void}) {
 
   const list = useMemo(() => {
     const q = toID(query);
-    const moveQ = MOVES[q] ? q : null;
+    // Movimientos y habilidades cuyo nombre (español o inglés) empieza por lo buscado
+    const starts = (o: {id: string; nameEs: string}) => q.length >= 3 && (o.id.startsWith(q) || toID(o.nameEs).startsWith(q));
+    const moveIds = new Set(Object.values(MOVES).filter(starts).map((m) => m.id));
+    const abilityIds = new Set(Object.values(ABILITIES).filter(starts).map((a) => a.id));
     return SPECIES_LIST
-      .filter((s) => !q || toID(s.nameEs).includes(q) || s.id.includes(q) || (moveQ && s.moves.includes(moveQ)) || s.abilities.some((a) => toID(ABILITIES[a]?.nameEs).includes(q) || a === q))
+      .filter((s) => !q || toID(s.nameEs).includes(q) || s.id.includes(q) || s.moves.some((m) => moveIds.has(m)) || s.abilities.some((a) => abilityIds.has(a)))
       .filter((s) => !type || s.types.includes(type) || s.megas.some((m) => m.types.includes(type)))
       .filter((s) => !onlyMega || s.megas.length > 0)
       .sort((a, b) => sort === 'num' ? a.num - b.num : sort === 'bst' ? bst(b) - bst(a) : b.baseStats[sort] - a.baseStats[sort]);
@@ -26,7 +29,7 @@ export function Pokedex({onAdd}: {onAdd: (s: Species) => void}) {
   return (
     <div className="pokedex">
       <div className="dex-filters">
-        <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre, habilidad o movimiento (p. ej. Sorpresa)..." />
+        <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre, habilidad o movimiento, en español o inglés (p. ej. Sorpresa o Fake Out)..." />
         <select value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Todos los tipos</option>
           {TYPE_NAMES.map((t) => <option key={t} value={t}>{TYPES[t].nameEs}</option>)}
@@ -64,7 +67,7 @@ function FormInfo({form}: {form: SpeciesBase}) {
           <h3>{form.nameEs}</h3>
           <div className="types-row">{form.types.map((t) => <TypeBadge key={t} type={t} />)}</div>
           <ul className="ability-list">
-            {form.abilities.map((a) => <li key={a}><b>{ABILITIES[a]?.nameEs ?? a}</b> <span className="muted">{ABILITIES[a]?.desc}</span></li>)}
+            {form.abilities.map((a) => <li key={a}><b>{ABILITIES[a]?.nameEs ?? a}</b>{ABILITIES[a] && ABILITIES[a].name !== ABILITIES[a].nameEs && <em className="alt-name"> ({ABILITIES[a].name})</em>} <span className="muted">{ABILITIES[a]?.desc}</span></li>)}
           </ul>
         </div>
       </div>
@@ -87,7 +90,7 @@ function FormInfo({form}: {form: SpeciesBase}) {
 function SpeciesDetail({species, onClose, onAdd}: {species: Species; onClose: () => void; onAdd: () => void}) {
   const [moveQ, setMoveQ] = useState('');
   const moves = species.moves.map((m) => MOVES[m]).filter(Boolean)
-    .filter((m) => !moveQ || toID(m.nameEs).includes(toID(moveQ)) || m.id.includes(toID(moveQ)) || toID(TYPES[m.type]?.nameEs).includes(toID(moveQ)))
+    .filter((m) => !moveQ || toID(m.nameEs).includes(toID(moveQ)) || m.id.includes(toID(moveQ)) || toID(TYPES[m.type]?.nameEs).includes(toID(moveQ)) || toID(m.type).includes(toID(moveQ)))
     .sort((a, b) => a.nameEs.localeCompare(b.nameEs, 'es'));
   return (
     <Modal title={species.nameEs} onClose={onClose}>
@@ -110,7 +113,7 @@ function SpeciesDetail({species, onClose, onAdd}: {species: Species; onClose: ()
             <tbody>
               {moves.map((m) => (
                 <tr key={m.id}>
-                  <td><b>{m.nameEs}</b></td>
+                  <td><b>{m.nameEs}</b>{m.name !== m.nameEs && <em className="alt-name"> · {m.name}</em>}</td>
                   <td><TypeBadge type={m.type} small /></td>
                   <td><CategoryBadge category={m.category} /></td>
                   <td className="num">{m.basePower || '—'}</td>

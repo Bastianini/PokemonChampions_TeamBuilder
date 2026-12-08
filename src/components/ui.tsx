@@ -144,7 +144,7 @@ export function SearchSelect({
               >
                 {o.left}
                 <span className="ss-label">
-                  {o.label}
+                  <span>{o.label}{o.search && toID(o.search) !== toID(o.label) && <em className="alt-name"> · {o.search}</em>}</span>
                   {o.sub && <small>{o.sub}</small>}
                 </span>
                 {o.right}
