@@ -33,8 +33,9 @@ export function AdviceCard({team, checklist, onApply}: {
                     ? <>Mete a <span className="hl">{a.species.nameEs}</span> en el hueco {a.slot + 1}</>
                     : <>Cambia a <span className="lo">{a.replaces}</span> por <span className="hl">{a.species.nameEs}</span></>}
                 </b>
+                <span className="headline">{a.headline}</span>
                 {a.pros.map((p, i) => <span key={i} className="pro">✓ {p}</span>)}
-                {a.cons.map((c, i) => <span key={i} className="con">✗ {c}</span>)}
+                {a.cons.map((c, i) => <span key={i} className="con">⚠ {c}</span>)}
               </div>
               <button className="btn" onClick={() => onApply(a.slot, structuredClone(a.set))}>Aplicar</button>
             </li>
@@ -42,8 +43,9 @@ export function AdviceCard({team, checklist, onApply}: {
         </ul>
       )}
       <p className="hint">
-        Compara el equipo antes y después de cada cambio posible: roles de tu estilo, debilidades compartidas, amenazas del meta,
-        comprobaciones del resumen y cobertura ofensiva{USAGE.available ? ', y usa el set más habitual de cada Pokémon' : ''}.
+        {advice[0]?.basis === 'sinergia'
+          ? `No hay suficientes equipos de torneo con tus Pokémon, así que se basa en combos, tipos y roles${USAGE.available ? ' (con el set más habitual de cada Pokémon)' : ''}.`
+          : 'Basado en equipos que quedaron arriba en torneos: con qué completan tu núcleo o quién encaja mejor con el resto de tu equipo. Al aplicar, se usa el set que llevan en esos equipos. Los avisos (⚠) son lo que empeora con el cambio.'}
       </p>
     </section>
   );

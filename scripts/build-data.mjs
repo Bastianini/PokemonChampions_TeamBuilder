@@ -97,24 +97,25 @@ const selectable = allLegal.filter((s) => !s.battleOnly && !s.isMega && !cosmeti
 
 const statKeys = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 
+/**
+ * Movimientos que aprende en Champions: su propia lista.
+ * Las formas sin lista propia (Tatsugiri Droopy, Maushold Four...) usan la de su forma base.
+ * Las preevoluciones NO se suman: en Champions cada Pokémon tiene su lista cerrada y
+ * sumarlas colaba movimientos de juegos antiguos.
+ */
 async function learnsetFor(species) {
-  const tried = new Set();
-  const moves = new Set();
-  // Recorre la especie, su forma base y sus preevoluciones
-  const queue = [species];
-  while (queue.length) {
-    const s = queue.shift();
-    if (!s || !s.exists || tried.has(s.id)) continue;
-    tried.add(s.id);
+  let s = species;
+  for (let i = 0; i < 3 && s?.exists; i++) {
     const ls = await dex.learnsets.get(s.id);
-    if (ls && ls.learnset) Object.keys(ls.learnset).forEach((m) => moves.add(m));
-    else if (s.changesFrom || s.baseSpecies !== s.name) queue.push(dex.species.get(s.changesFrom || s.baseSpecies));
-    if (s.prevo) queue.push(dex.species.get(s.prevo));
+    if (ls?.learnset) {
+      return Object.keys(ls.learnset).filter((m) => {
+        const mv = dex.moves.get(m);
+        return mv.exists && !mv.isNonstandard;
+      }).sort();
+    }
+    s = dex.species.get(s.changesFrom || s.baseSpecies);
   }
-  return [...moves].filter((m) => {
-    const mv = dex.moves.get(m);
-    return mv.exists && !mv.isNonstandard;
-  }).sort();
+  return [];
 }
 
 const species = {};

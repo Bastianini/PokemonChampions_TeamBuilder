@@ -1,6 +1,6 @@
 // Sinergias del equipo: roles, cobertura frente al meta, combos y núcleos defensivos.
 import {ABILITIES, MOVES, SPECIES, SPECIES_LIST, TYPE_NAMES, TYPES, type Species, type SpeciesBase} from './data';
-import {ROLES, TRAITS, rolesOf, type RoleId} from './roles';
+import {ESSENTIAL, ROLES, TRAITS, rolesOf, type RoleId} from './roles';
 import {archetypeOf, styleStats, tournamentPartners} from './teams';
 import {battleForm, effectiveness, type PokemonSet, type Team} from './team';
 import {USAGE, USAGE_BY_ID, commonSet} from './usage';
@@ -61,32 +61,58 @@ export function targetRoles(team: Team): RoleId[] {
   return styleStats().find((s) => s.id === id)?.roles ?? styleStats()[0].roles;
 }
 
+export interface RoleRow {
+  role: RoleId;
+  /** Quién del equipo lo tiene */
+  who: string[];
+  /** Para rasgos: cuántos suelen llevar los equipos top (si no, null) */
+  want: number | null;
+  /** % de equipos top del estilo que lo tienen (si no es rasgo) */
+  freq: number | null;
+  /** Si falta, ¿es imprescindible para el estilo? (sale en rojo) */
+  essential: boolean;
+  ok: boolean;
+}
+
 export interface TeamRoles {
   byMember: {name: string; formName: string; roles: RoleId[]}[];
+  /** Imprescindibles del estilo (o elegidos a mano) que faltan */
   missing: RoleId[];
-  /** Rasgos de los que tienes menos de los habituales: [rasgo, tienes, suelen llevar] */
-  short: [RoleId, number, number][];
+  /** Comparación con los equipos top del estilo */
+  rows: RoleRow[];
 }
 
 export function teamRoles(team: Team): TeamRoles {
   const ms = membersOf(team);
   const byMember = ms.map((m) => ({name: m.name, formName: m.form.name, roles: rolesOf(m.set, m.form, m.ability)}));
-  const have = new Set(byMember.flatMap((m) => m.roles));
-  if (have.has('trickroom')) have.add('speed'); // Espacio Raro también es control de velocidad
-  const target = targetRoles(team);
-  if (!ms.length) return {byMember, missing: [], short: []};
-  // Rasgos (rápido, lento, aguanta, atacantes): por número de miembros
-  const counts = team.roleTarget ? null : styleStats().find((s) => s.id === teamStyle(team))?.counts;
-  const short: [RoleId, number, number][] = [];
-  if (counts) {
-    for (const r of TRAITS) {
-      const want = counts[r] ?? 0;
-      const got = byMember.filter((m) => m.roles.includes(r)).length;
-      if (want > 0 && got < want) short.push([r, got, want]);
-    }
+  const whoHas = (r: RoleId) => byMember.filter((m) => m.roles.includes(r) || (r === 'speed' && m.roles.includes('trickroom'))).map((m) => m.name);
+  if (!ms.length) return {byMember, missing: [], rows: []};
+
+  // Roles elegidos a mano: todos son imprescindibles
+  if (team.roleTarget) {
+    const rows = (team.roleTarget as RoleId[]).map((r) => {
+      const who = whoHas(r);
+      return {role: r, who, want: null, freq: null, essential: true, ok: who.length > 0};
+    });
+    return {byMember, missing: rows.filter((x) => !x.ok).map((x) => x.role), rows};
   }
-  const missing = target.filter((r) => (counts && TRAITS.includes(r) ? false : !have.has(r)));
-  return {byMember, missing: [...missing, ...short.map(([r]) => r)], short};
+
+  const id = teamStyle(team);
+  const st = styleStats().find((s) => s.id === id) ?? styleStats()[0];
+  const essential = ESSENTIAL[id] ?? [];
+  const functional = [...new Set([...essential, ...st.roles])];
+  const rows: RoleRow[] = [
+    ...functional.map((r) => {
+      const who = whoHas(r);
+      return {role: r, who, want: null, freq: st.freq[r] ?? null, essential: essential.includes(r), ok: who.length > 0};
+    }),
+    ...TRAITS.filter((r) => (st.counts[r] ?? 0) > 0).map((r) => {
+      const who = whoHas(r);
+      const want = st.counts[r] ?? 0;
+      return {role: r, who, want, freq: null, essential: false, ok: who.length >= want};
+    }),
+  ];
+  return {byMember, missing: rows.filter((x) => x.essential && !x.ok).map((x) => x.role), rows};
 }
 
 // ---------- Amenazas del meta ----------

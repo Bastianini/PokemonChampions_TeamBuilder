@@ -99,7 +99,16 @@ export interface CheckResult {
   label: string;
   ok: boolean | null; // null = informativo
   detail: string;
+  /** Línea añadida sola porque el equipo tiene algo de esa categoría */
+  auto?: boolean;
 }
+
+/**
+ * Categorías que se añaden solas al resumen cuando el equipo tiene algo de ellas.
+ * No están protección ni pivote (casi todos los equipos los tienen), ni Espacio Raro y
+ * Viento Afín (ya van dentro de "Control de velocidad"), ni clima (tiene su propia línea).
+ */
+export const AUTO_SUMMARY = ['priority', 'screens', 'terrain', 'spread', 'setup', 'statdrop', 'heal', 'status'];
 
 const WEATHER_ABILITIES: Record<string, string> = {
   drought: 'Sol', drizzle: 'Lluvia', sandstream: 'Arena', snowwarning: 'Nieve', megasol: 'Sol',
@@ -154,6 +163,16 @@ export function runChecklist(team: Team, list: Checklist): CheckResult[] {
   }
 
   for (const rule of list.rules) out.push(evalRule(rule, members));
+
+  // Líneas que aparecen solas cuando alguien del equipo tiene algo de estas categorías
+  // (sin repetir las que ya cubre una comprobación de la lista)
+  const covered = new Set(list.rules.map((r) => r.auto).filter(Boolean));
+  for (const id of AUTO_SUMMARY) {
+    if (covered.has(id)) continue;
+    const cat = categoryById(id)!;
+    const res = evalRule({id: `auto-${id}`, label: cat.label, auto: id, moves: [], abilities: [], required: false, hint: ''}, members);
+    if (res.ok) out.push({...res, ok: null, auto: true});
+  }
 
   if (show('weather')) {
     const weather = new Set<string>();

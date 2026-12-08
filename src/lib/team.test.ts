@@ -89,7 +89,7 @@ describe('resumen del equipo', () => {
     const protect = {...newRule(), label: 'Protección', moves: ['protect'], required: true};
     const wideGuard = {...newRule(), label: 'Vasta Guardia', moves: ['wideguard'], required: true};
     const res = runChecklist(t, {rules: [protect, wideGuard], hiddenBuiltins: ['megas', 'items', 'weather', 'complete']});
-    expect(res.map((c) => [c.label, c.ok])).toEqual([['Protección', true], ['Vasta Guardia', false]]);
+    expect(res.filter((c) => !c.auto).map((c) => [c.label, c.ok])).toEqual([['Protección', true], ['Vasta Guardia', false]]);
   });
 });
 
@@ -200,7 +200,7 @@ describe('cambios sugeridos', () => {
     expect(advice.length).toBeGreaterThan(0);
     expect(advice[0].kind).toBe('add');
     expect(advice[0].slot).toBe(2);
-    expect(advice[0].pros.length).toBeGreaterThan(0);
+    expect(advice[0].headline.length).toBeGreaterThan(0);
     const cov = Object.fromEntries(offensiveCoverage(t).map((c) => [c.type, c.best]));
     expect(cov.Grass).toBe(2); // Envite Ígneo
   });
@@ -233,5 +233,27 @@ Ability: Prankster
     const tr = styleStats().find((s) => s.id === 'trickroom')!;
     expect(tr.roles).toContain('trickroom');
     expect(tr.counts.slow).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('resumen automático', () => {
+  it('añade prioridad y pantallas solo si alguien las tiene, sin duplicar', () => {
+    const {members} = importTeam(`Kingambit
+Ability: Supreme Overlord
+- Sucker Punch
+
+Ninetales-Alola
+Ability: Snow Warning
+- Aurora Veil`);
+    const t = newTeam();
+    t.members = [...members, ...t.members.slice(2)];
+    const res = runChecklist(t, DEFAULT_CHECKLIST);
+    const labels = res.filter((c) => c.auto).map((c) => c.label);
+    expect(labels).toContain('Prioridad');
+    expect(labels).toContain('Pantallas');
+    expect(labels).not.toContain('Curación');
+    // Si ya hay una comprobación propia de prioridad, no se repite
+    const withRule = runChecklist(t, {...DEFAULT_CHECKLIST, rules: [...DEFAULT_CHECKLIST.rules, {...newRule(), label: 'Priodidad', auto: detectCategory('Priodidad')}]});
+    expect(withRule.filter((c) => c.auto && c.label === 'Prioridad')).toHaveLength(0);
   });
 });

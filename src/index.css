@@ -406,3 +406,12 @@ a.btn { text-decoration: none; display: inline-block; }
 .similar-mons > span.shared { opacity: 1; background: rgba(242,193,78,.18); border-radius: 6px; }
 .similar-mons .link-btn { margin-left: 8px; }
 .k-torneo { background: #23506b; }
+.auto-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: middle; }
+
+.role-table { margin-top: 10px; }
+.role-table td { white-space: normal; padding: 4px 6px; }
+.role-table .role-mark { display: inline-block; width: 16px; font-weight: 800; }
+.role-table tr.ok .role-mark { color: var(--good); }
+.role-table tr.missing td { color: var(--muted); }
+.role-table tr.missing-key td:first-child { color: var(--bad); font-weight: 700; }
+.headline { font-size: 13px; color: var(--text); margin-bottom: 2px; }

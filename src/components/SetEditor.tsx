@@ -60,7 +60,9 @@ export function SetEditor({
 
   const moveOptions = useMemo<Option[]>(() => {
     if (!species) return [];
-    return species.moves
+    // Los que aprende en Champions, más los que ya lleva aunque no sean válidos (para poder verlos y cambiarlos)
+    const invalid = set.moves.filter((m) => m && !species.moves.includes(m) && MOVES[m]) as string[];
+    return [...species.moves, ...invalid]
       .map((id) => MOVES[id])
       .filter(Boolean)
       .sort((a, b) => a.nameEs.localeCompare(b.nameEs, 'es'))
@@ -153,6 +155,11 @@ export function SetEditor({
       </div>
 
       <h3>Movimientos</h3>
+      {set.moves.some((m) => m && !species.moves.includes(m)) && (
+        <p className="warn small-warn">
+          No aprende en Champions: {set.moves.filter((m) => m && !species.moves.includes(m)).map((m) => MOVES[m!]?.nameEs ?? m).join(', ')}. Cámbialo por otro.
+        </p>
+      )}
       <div className="moves-grid">
         {set.moves.map((mv, i) => (
           <SearchSelect
@@ -168,6 +175,7 @@ export function SetEditor({
             }}
             renderValue={(o) => (
               <>
+                {!species.moves.includes(o.value) && <span className="bad" title="No lo aprende en Champions">⚠</span>}
                 <TypeBadge type={MOVES[o.value].type} small />
                 <span className="ss-value">{o.label}</span>
                 <span className="bp">{MOVES[o.value].basePower || ''}</span>

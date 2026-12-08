@@ -56,7 +56,7 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
           {checks.map((c) => (
             <li key={c.key} className={c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'info'}>
               <span className="check-icon">{c.ok === true ? '✓' : c.ok === false ? '!' : 'i'}</span>
-              <div><b>{c.label}</b><span>{c.detail}</span></div>
+              <div><b>{c.label}{c.auto && <small className="auto-tag" title="Aparece porque alguien del equipo lo tiene">auto</small>}</b><span>{c.detail}</span></div>
             </li>
           ))}
         </ul>
@@ -109,16 +109,43 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onSpeeds, onUpda
               </li>
             ))}
           </ul>
-          {roles.missing.length > 0
-            ? <p className="warn small-warn">Le falta para tu estilo ({custom ? 'personalizado' : style.label}): {roles.missing.map((r) => {
-              const sh = roles.short.find(([x]) => x === r);
-              if (sh) return `${ROLES[r].label} (tienes ${sh[1]}, suelen llevar ${sh[2]})`;
-              return `${ROLES[r].label}${!custom && style.freq[r] !== undefined && fromData ? ` (lo tiene el ${style.freq[r]} %)` : ''}`;
-            }).join(', ')}</p>
-            : <p className="good">Tiene todos los roles de tu estilo ({custom ? 'personalizado' : style.label}).</p>}
+          <table className="role-table">
+            <thead>
+              <tr>
+                <th>Rol</th>
+                <th>Tu equipo</th>
+                <th className="num">{custom ? '' : `Equipos top de ${style.label}`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {roles.rows.map((r) => (
+                <tr key={r.role} className={r.ok ? 'ok' : r.essential ? 'missing-key' : 'missing'}>
+                  <td title={ROLES[r.role].desc}>
+                    <span className="role-mark">{r.ok ? '✓' : r.essential ? '!' : '–'}</span>
+                    {ROLES[r.role].label}
+                    {r.essential && <small className="muted"> (define el estilo)</small>}
+                  </td>
+                  <td className="small">
+                    {r.want !== null
+                      ? <>{r.who.length} {r.who.length ? <span className="muted">({r.who.join(', ')})</span> : ''}</>
+                      : r.who.length ? r.who.join(', ') : <span className="muted">nadie</span>}
+                  </td>
+                  <td className="num small muted">
+                    {custom ? '' : r.want !== null ? `suelen llevar ${r.want}` : r.freq !== null && fromData ? `lo lleva el ${r.freq} %` : ''}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {roles.missing.length > 0 && (
+            <p className="warn small-warn">
+              {custom ? 'Te falta: ' : `Para ser un equipo de ${style.label} le falta: `}
+              {roles.missing.map((r) => ROLES[r].label).join(', ')}
+            </p>
+          )}
           <p className="hint">
             {custom ? 'Roles elegidos a mano.'
-              : fromData ? `Según ${style.teams} equipos top de torneo de ${style.label} (${TEAMS.source}): roles que tiene al menos la mitad, y cuántos rápidos, lentos, atacantes y Pokémon que aguantan suelen llevar.`
+              : fromData ? `Comparado con ${style.teams} equipos top de torneo de ${style.label} (${TEAMS.source}). Solo es imprescindible lo marcado con "!"; el resto es lo que suelen llevar, como referencia.`
               : 'Plantilla general: aún no hay suficientes equipos de torneo de este estilo para sacarlo de los datos.'}
           </p>
         </section>
