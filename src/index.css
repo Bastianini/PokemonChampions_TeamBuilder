@@ -250,3 +250,7 @@ td.bad { color: var(--bad); font-weight: 700; }
 .rule-add { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
 .builtins { display: flex; flex-wrap: wrap; gap: 14px; }
 @media (max-width: 800px) { .rule-add { grid-template-columns: 1fr; } }
+.auto-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.auto-row select { padding: 4px 8px; }
+.auto-info { font-size: 12px; font-weight: 600; color: var(--good); }
+.auto-info small { color: var(--muted); font-weight: 400; }

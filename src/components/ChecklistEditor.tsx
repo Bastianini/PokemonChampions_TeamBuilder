@@ -1,5 +1,8 @@
 import {ABILITIES, MOVES} from '../lib/data';
-import {BUILTIN_LABELS, DEFAULT_CHECKLIST, newRule, type BuiltinId, type CheckRule, type Checklist} from '../lib/checks';
+import {
+  AUTO_CATEGORIES, BUILTIN_LABELS, DEFAULT_CHECKLIST, categoryById, categoryMoves, detectCategory, newRule,
+  type BuiltinId, type CheckRule, type Checklist,
+} from '../lib/checks';
 import {Modal, SearchSelect, TypeBadge, type Option} from './ui';
 
 const MOVE_OPTIONS: Option[] = Object.values(MOVES)
@@ -42,7 +45,16 @@ export function ChecklistEditor({list, onChange, onClose}: {
         {list.rules.map((r, i) => (
           <div className="rule" key={r.id}>
             <div className="rule-head">
-              <input className="text-input rule-label" value={r.label} onChange={(e) => updateRule(r.id, {label: e.target.value})} aria-label="Nombre" />
+              <input
+                className="text-input rule-label"
+                value={r.label}
+                aria-label="Nombre"
+                onChange={(e) => {
+                  const label = e.target.value;
+                  // Si la categoría no la eligió a mano, se detecta por el nombre
+                  updateRule(r.id, r.autoManual ? {label} : {label, auto: detectCategory(label)});
+                }}
+              />
               <label className="seg">
                 <button className={r.required ? 'on' : ''} onClick={() => updateRule(r.id, {required: true})}>Obligatoria</button>
                 <button className={!r.required ? 'on' : ''} onClick={() => updateRule(r.id, {required: false})}>Opcional</button>
@@ -51,6 +63,8 @@ export function ChecklistEditor({list, onChange, onClose}: {
               <button className="icon-btn" title="Bajar" onClick={() => moveRule(i, 1)} disabled={i === list.rules.length - 1}>↓</button>
               <button className="icon-btn del-rule" title="Quitar comprobación" onClick={() => removeRule(r.id)}>🗑</button>
             </div>
+
+            <AutoRow rule={r} onChange={(patch) => updateRule(r.id, patch)} />
 
             <div className="chips">
               {r.moves.map((m) => (
@@ -65,7 +79,9 @@ export function ChecklistEditor({list, onChange, onClose}: {
                   <button aria-label="Quitar" onClick={() => updateRule(r.id, {abilities: r.abilities.filter((x) => x !== a)})}>✕</button>
                 </span>
               ))}
-              {r.moves.length + r.abilities.length === 0 && <span className="muted small">Añade movimientos o habilidades.</span>}
+              {r.moves.length + r.abilities.length === 0 && (
+                <span className="muted small">{r.auto ? 'Puedes añadir movimientos o habilidades extra.' : 'Añade movimientos o habilidades, o elige una categoría automática.'}</span>
+              )}
             </div>
 
             <div className="rule-add">
@@ -110,5 +126,30 @@ export function ChecklistEditor({list, onChange, onClose}: {
         <button className="btn primary" onClick={onClose}>Hecho</button>
       </div>
     </Modal>
+  );
+}
+
+function AutoRow({rule, onChange}: {rule: CheckRule; onChange: (p: Partial<CheckRule>) => void}) {
+  const cat = categoryById(rule.auto);
+  const moves = cat ? categoryMoves(cat.id) : [];
+  const names = moves.map((m) => MOVES[m].nameEs).sort((a, b) => a.localeCompare(b, 'es'));
+  const abilities = cat ? cat.abilities.map((a) => ABILITIES[a]?.nameEs ?? a) : [];
+  return (
+    <div className="auto-row">
+      <span className="muted small">Automático:</span>
+      <select
+        value={rule.auto ?? ''}
+        onChange={(e) => onChange({auto: e.target.value || null, autoManual: true})}
+      >
+        <option value="">Ninguno</option>
+        {AUTO_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+      </select>
+      {cat && (
+        <span className="auto-info" title={[...names, ...abilities].join(', ')}>
+          {moves.length} movimientos{abilities.length > 0 && ` + ${abilities.join(', ')}`}
+          <small> · {names.slice(0, 6).join(', ')}{names.length > 6 ? '...' : ''}</small>
+        </span>
+      )}
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import {Generations, Pokemon} from '@smogon/calc';
 import {describe, expect, it} from 'vitest';
 import {exportTeam, importTeam} from './showdown';
-import {DEFAULT_CHECKLIST, newRule, runChecklist} from './checks';
+import {DEFAULT_CHECKLIST, detectCategory, newRule, runChecklist} from './checks';
 import {battleForm, calcStats, effectiveness, newTeam} from './team';
 
 const PASTE = `Incineroar @ Sitrus Berry
@@ -98,5 +98,29 @@ describe('datos de Champions', () => {
     const {SPECIES, ITEMS} = await import('./data');
     const missing = Object.values(SPECIES).flatMap((s) => s.megas).filter((m) => !ITEMS[m.item]).map((m) => m.name);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('categorías automáticas', () => {
+  it('detecta la categoría por el nombre', () => {
+    expect(detectCategory('Prioridad')).toBe('priority');
+    expect(detectCategory('Protección')).toBe('protect');
+    expect(detectCategory('Ataques en área')).toBe('spread');
+    expect(detectCategory('Mi plan raro')).toBe(null);
+  });
+
+  it('Golpe Bajo cuenta como prioridad sin añadirlo a mano', () => {
+    const {members} = importTeam(`Kingambit @ Black Glasses
+Ability: Supreme Overlord
+- Sucker Punch
+- Kowtow Cleave
+- Iron Head
+- Protect`);
+    const t = newTeam();
+    t.members = [members[0], ...t.members.slice(1)];
+    const rule = {...newRule(), label: 'Prioridad', auto: detectCategory('Prioridad')};
+    const [res] = runChecklist(t, {rules: [rule], hiddenBuiltins: ['megas', 'items', 'weather', 'complete']});
+    expect(res.ok).toBe(true);
+    expect(res.detail).toContain('Golpe Bajo');
   });
 });

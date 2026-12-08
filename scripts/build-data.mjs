@@ -166,6 +166,33 @@ for (const d of legalItems) {
   };
 }
 
+// Etiquetas automáticas de cada movimiento, a partir de sus datos
+const hasNeg = (boosts) => !!boosts && Object.values(boosts).some((v) => v < 0);
+const hasPos = (boosts) => !!boosts && Object.values(boosts).some((v) => v > 0);
+const sure = (m) => [m.secondary, ...(m.secondaries || [])].filter((x) => x && x.chance === 100);
+function moveTags(m) {
+  const tags = [];
+  const attack = m.category !== 'Status';
+  const foeTarget = !['self', 'allySide', 'adjacentAlly', 'adjacentAllyOrSelf', 'allies'].includes(m.target);
+  if ((m.priority > 0 && attack) || m.id === 'grassyglide') tags.push('priority');
+  if (attack && ['allAdjacentFoes', 'allAdjacent'].includes(m.target)) tags.push('spread');
+  if (m.stallingMove || ['wideguard', 'quickguard', 'matblock', 'craftyshield'].includes(m.id)) tags.push('protect');
+  if (m.selfSwitch && m.selfSwitch !== 'copyvolatile' && m.selfSwitch !== 'shedtail') tags.push('pivot');
+  const speedDrop = (foeTarget && (m.boosts?.spe ?? 0) < 0) || sure(m).some((x) => (x.boosts?.spe ?? 0) < 0);
+  const para = m.status === 'par' || sure(m).some((x) => x.status === 'par');
+  if (m.sideCondition === 'tailwind' || m.pseudoWeather === 'trickroom' || speedDrop || para || m.id === 'stickyweb') tags.push('speedcontrol');
+  if ((foeTarget && hasNeg(m.boosts)) || sure(m).some((x) => hasNeg(x.boosts)) || ['partingshot', 'nobleroar', 'tickle'].includes(m.id)) tags.push('statdrop');
+  if ((m.target === 'self' || m.target === 'adjacentAllyOrSelf') && hasPos(m.boosts)) tags.push('setup');
+  if (sure(m).some((x) => hasPos(x.self?.boosts)) || hasPos(m.self?.boosts) && m.category !== 'Status') tags.push('setup');
+  if (m.flags?.heal || m.heal || ['wish', 'lifedew', 'junglehealing'].includes(m.id)) tags.push('heal');
+  if (m.weather) tags.push('weather');
+  if (m.terrain) tags.push('terrain');
+  if (['reflect', 'lightscreen', 'auroraveil'].includes(m.sideCondition)) tags.push('screens');
+  if (m.status || m.id === 'yawn') tags.push('status');
+  if (['followme', 'ragepowder', 'spotlight'].includes(m.id)) tags.push('redirect');
+  return [...new Set(tags)];
+}
+
 const moves = {};
 for (const id of [...usedMoves].sort()) {
   const m = dex.moves.get(id);
@@ -180,6 +207,7 @@ for (const id of [...usedMoves].sort()) {
     priority: m.priority,
     target: m.target,
     pp: Math.min(m.pp, 20),
+    tags: moveTags(m),
     desc: esMoveDesc[id] ?? (m.shortDesc || m.desc || ''),
     descEn: m.shortDesc || m.desc || '',
   };

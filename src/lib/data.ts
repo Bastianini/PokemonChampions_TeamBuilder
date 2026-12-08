@@ -42,6 +42,8 @@ export interface Move {
   priority: number;
   target: string;
   pp: number;
+  /** Etiquetas automáticas: priority, spread, pivot, protect, speedcontrol... */
+  tags: string[];
   desc: string;
   /** Descripción corta en inglés (Showdown) */
   descEn: string;

@@ -7,6 +7,10 @@ import {megaFor, type PokemonSet, type Team} from './team';
 export interface CheckRule {
   id: string;
   label: string;
+  /** Categoría automática (añade sola todos sus movimientos y habilidades) */
+  auto?: string | null;
+  /** true si la categoría la eligió el usuario a mano (no se cambia al renombrar) */
+  autoManual?: boolean;
   moves: string[];
   abilities: string[];
   /** Obligatoria: sale en rojo si nadie la cumple. Opcional: solo informa. */
@@ -14,6 +18,47 @@ export interface CheckRule {
   /** Mensaje cuando nadie la cumple */
   hint: string;
 }
+
+// ---------- Categorías automáticas ----------
+
+export interface AutoCategory {
+  id: string;
+  label: string;
+  /** Palabras del nombre de la comprobación que la activan (sin tildes) */
+  keywords: string[];
+  /** Habilidades que también cuentan */
+  abilities: string[];
+}
+
+export const AUTO_CATEGORIES: AutoCategory[] = [
+  {id: 'priority', label: 'Prioridad', keywords: ['prioridad', 'priority', 'prio'], abilities: ['prankster', 'galewings', 'triage']},
+  {id: 'spread', label: 'Ataques en área', keywords: ['area', 'spread', 'ambos rivales'], abilities: []},
+  {id: 'pivot', label: 'Pivote', keywords: ['pivot', 'pivote', 'u-turn'], abilities: []},
+  {id: 'protect', label: 'Protección', keywords: ['protec', 'protect', 'guardia'], abilities: []},
+  {id: 'speedcontrol', label: 'Control de velocidad', keywords: ['velocidad', 'speed'], abilities: []},
+  {id: 'statdrop', label: 'Bajar stats rivales', keywords: ['bajar', 'bajada', 'debuff', 'reducir'], abilities: ['intimidate']},
+  {id: 'setup', label: 'Mejora de stats (setup)', keywords: ['setup', 'mejora', 'subir', 'boost'], abilities: []},
+  {id: 'heal', label: 'Curación', keywords: ['cura', 'recuper', 'heal', 'sanar'], abilities: []},
+  {id: 'weather', label: 'Clima', keywords: ['clima', 'weather', 'lluvia', 'sol ', 'arena', 'nieve'], abilities: ['drought', 'drizzle', 'sandstream', 'snowwarning', 'megasol']},
+  {id: 'terrain', label: 'Campo', keywords: ['campo', 'terreno', 'terrain'], abilities: ['grassysurge', 'electricsurge', 'psychicsurge', 'mistysurge']},
+  {id: 'screens', label: 'Pantallas', keywords: ['pantalla', 'screen', 'reflejo', 'velo aurora'], abilities: []},
+  {id: 'status', label: 'Estados alterados', keywords: ['estado', 'status', 'quemar', 'paraliz', 'dormir', 'sueno'], abilities: []},
+  {id: 'redirect', label: 'Redirección', keywords: ['redirec', 'senuelo', 'follow me'], abilities: ['lightningrod', 'stormdrain']},
+].map((c) => ({...c, abilities: c.abilities.filter((a) => ABILITIES[a])}));
+
+export const categoryById = (id: string | null | undefined) => AUTO_CATEGORIES.find((c) => c.id === id) ?? null;
+
+/** Quita tildes y pasa a minúsculas */
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Categoría que corresponde al nombre que ha escrito el usuario, si hay alguna */
+export function detectCategory(label: string): string | null {
+  const l = ` ${norm(label)} `;
+  return AUTO_CATEGORIES.find((c) => c.keywords.some((k) => l.includes(k)))?.id ?? null;
+}
+
+/** Movimientos que incluye una categoría */
+export const categoryMoves = (id: string) => Object.values(MOVES).filter((m) => m.tags?.includes(id)).map((m) => m.id);
 
 export type BuiltinId = 'megas' | 'items' | 'weather' | 'complete';
 
@@ -34,23 +79,19 @@ export const DEFAULT_CHECKLIST: Checklist = {
   rules: [
     {id: 'fakeout', label: 'Sorpresa', moves: ['fakeout'], abilities: [], required: true, hint: 'Nadie lleva Sorpresa.'},
     {id: 'intimidate', label: 'Intimidación', moves: [], abilities: ['intimidate'], required: true, hint: 'Nadie tiene Intimidación.'},
-    {
-      id: 'speed', label: 'Control de velocidad', required: true, abilities: [],
-      moves: ['tailwind', 'trickroom', 'icywind', 'electroweb', 'thunderwave', 'scaryface', 'bulldoze', 'rocktomb', 'glare', 'nuzzle', 'lowsweep'],
-      hint: 'Sin Viento Afín, Espacio Raro, Viento Hielo...',
-    },
+    {id: 'speed', label: 'Control de velocidad', auto: 'speedcontrol', moves: [], abilities: [], required: true, hint: 'Sin Viento Afín, Espacio Raro, Viento Hielo...'},
     {id: 'antitr', label: 'Respuesta a Espacio Raro', moves: ['taunt', 'imprison', 'trickroom', 'encore'], abilities: [], required: true, hint: 'Sin Mofa, Espacio Raro propio, Otra Vez...'},
     {
       id: 'antiprio', label: 'Freno a prioridades', moves: ['quickguard'], required: false,
       abilities: ['psychicsurge', 'armortail', 'queenlymajesty', 'dazzling'],
       hint: 'Nada que bloquee prioridades (Psicogénesis, Cola Armadura, Anticipo...). No siempre hace falta.',
     },
-    {id: 'redirection', label: 'Redirección', moves: ['followme', 'ragepowder'], abilities: [], required: false, hint: 'Sin Señuelo ni Polvo Ira.'},
+    {id: 'redirection', label: 'Redirección', auto: 'redirect', moves: [], abilities: [], required: false, hint: 'Sin Señuelo ni Polvo Ira.'},
   ].map((r) => ({...r, moves: r.moves.filter((m) => MOVES[m]), abilities: r.abilities.filter((a) => ABILITIES[a])})),
 };
 
 export const newRule = (): CheckRule => ({
-  id: crypto.randomUUID(), label: 'Nueva comprobación', moves: [], abilities: [], required: true, hint: '',
+  id: crypto.randomUUID(), label: 'Nueva comprobación', auto: null, moves: [], abilities: [], required: true, hint: '',
 });
 
 export interface CheckResult {
@@ -72,12 +113,15 @@ const nameOf = (set: PokemonSet) => (set.species ? SPECIES[set.species]?.nameEs 
 const abilitiesOf = (m: PokemonSet) => [m.ability, ...(megaFor(m)?.abilities ?? [])].filter(Boolean) as string[];
 
 function evalRule(rule: CheckRule, members: PokemonSet[]): CheckResult {
+  const cat = categoryById(rule.auto);
+  const isMove = (mv: string) => rule.moves.includes(mv) || (!!cat && !!MOVES[mv]?.tags?.includes(cat.id));
+  const isAbility = (a: string) => rule.abilities.includes(a) || (!!cat && cat.abilities.includes(a));
   const hits: string[] = [];
   for (const m of members) {
-    for (const mv of m.moves) if (mv && rule.moves.includes(mv)) hits.push(`${MOVES[mv]?.nameEs ?? mv} (${nameOf(m)})`);
-    for (const a of new Set(abilitiesOf(m))) if (rule.abilities.includes(a)) hits.push(`${ABILITIES[a]?.nameEs ?? a} (${nameOf(m)})`);
+    for (const mv of m.moves) if (mv && isMove(mv)) hits.push(`${MOVES[mv]?.nameEs ?? mv} (${nameOf(m)})`);
+    for (const a of new Set(abilitiesOf(m))) if (isAbility(a)) hits.push(`${ABILITIES[a]?.nameEs ?? a} (${nameOf(m)})`);
   }
-  const empty = rule.moves.length + rule.abilities.length === 0;
+  const empty = !cat && rule.moves.length + rule.abilities.length === 0;
   return {
     key: rule.id,
     label: rule.label,
