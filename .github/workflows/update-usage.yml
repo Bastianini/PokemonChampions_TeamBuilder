@@ -1,4 +1,5 @@
-# Descarga las estadísticas de uso de Smogon, las guarda en el repo y vuelve a publicar la app.
+# Descarga las estadísticas de uso de Smogon y los equipos de torneo de Limitless,
+# los guarda en el repo y vuelve a publicar la app.
 name: Actualizar datos de uso
 
 on:
@@ -7,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/fetch-usage.mjs, .github/workflows/update-usage.yml]
+    paths: [scripts/fetch-usage.mjs, scripts/fetch-teams.mjs, .github/workflows/update-usage.yml]
 
 permissions:
   contents: write
@@ -22,17 +23,18 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/fetch-usage.mjs
+      - run: node scripts/fetch-teams.mjs
       - name: Guardar si ha cambiado y volver a publicar
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet src/data/usage.json; then
+          if git diff --quiet src/data/usage.json src/data/teams.json; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/usage.json
+          git add src/data/usage.json src/data/teams.json
           git commit -m "Actualizar datos de uso"
           git push
           gh workflow run deploy.yml --ref main
