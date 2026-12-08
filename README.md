@@ -13,10 +13,12 @@ Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en es
   - Aviso de objetos repetidos (Item Clause).
 - **Resumen del equipo personalizable**: por defecto comprueba Sorpresa, Intimidación, control de velocidad, respuesta a Espacio Raro, freno a prioridades, redirección, clima y megas. Puedes editar, añadir o quitar comprobaciones. Las categorías automáticas (prioridad, ataques en área, pivote, protección, control de velocidad, curación, clima, campo...) se detectan por el nombre y cuentan solas todos los movimientos de ese tipo.
 - **Tabla de debilidades** del equipo, con o sin megas, teniendo en cuenta habilidades (Levitación, Absorbe Agua, Sebo, Filtro...). Marca las debilidades compartidas.
-- **Sugerencias de sinergia**: propone Pokémon que tapan las debilidades compartidas, cumplen las comprobaciones que faltan y son compañeros habituales en el meta.
+- **Roles del equipo**: clasifica cada Pokémon por su set (Sorpresa, Intimidación, control de velocidad, pivote, atacante físico/especial, daño en área, aguante...) y avisa de los roles que faltan para un equipo balance.
+- **Amenazas del meta sin respuesta**: Pokémon muy usados a los que nadie de tu equipo pega supereficaz y que amenazan a varios de los tuyos.
+- **Sinergias**: propone Pokémon por rol que falta, cobertura frente a esas amenazas, combos (clima, campo, Espacio Raro, Viento Afín, Sorpresa/redirección + subir stats, inmunidad a los ataques en área del compañero) y núcleos defensivos.
 - **Meta** (tipo Pikalytics): los Pokémon más usados con sus movimientos, objetos, habilidades, repartos de puntos y compañeros habituales. Se puede añadir el set más usado al equipo con un clic.
 - **Calculadora de daño** en dobles (ataques en área ×0,75), con clima, campo, crítico, Mano Amiga, pantallas, Compiescolta, cambios de stats, estado y PS actuales. Carga Pokémon de tu equipo o del meta.
-- **Velocidades** de tu equipo intercaladas con las de los 50 más usados (con su reparto más común), con Viento Afín, ±1, Pañuelo y Espacio Raro.
+- **Velocidades** de tu equipo intercaladas con las de los 50 más usados (con su reparto más común), por escenarios (normal, con Viento Afín propio o rival, tras Viento Hielo, Espacio Raro), +1 y Pañuelo.
 - **Pokédex** de la regulación actual: buscar por nombre, habilidad o movimiento, filtrar por tipo, ordenar por stats, y ver movimientos, habilidades y megas de cada Pokémon.
 - **Importar / exportar** en formato Pokémon Showdown. Los equipos con EVs de Escarlata/Púrpura se convierten automáticamente a puntos (252 EVs → 32 puntos).
 - Varios equipos guardados en el navegador. Funciona en ordenador y en móvil.

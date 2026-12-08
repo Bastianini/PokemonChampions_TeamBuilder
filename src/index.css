@@ -339,3 +339,30 @@ a.btn { text-decoration: none; display: inline-block; }
   .calc-load { flex-direction: column; align-items: stretch; }
   .calc-load .ss { width: 100%; }
 }
+
+/* ---------- Roles y sinergias ---------- */
+.roles-list, .threats { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.roles-list li { display: grid; grid-template-columns: 40px 130px 1fr; align-items: center; gap: 6px; }
+.roles-list b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.role-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.role-chip { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--line); white-space: nowrap; }
+.r-fakeout, .r-redirect, .r-support, .r-intimidate { background: #3d3566; }
+.r-speed, .r-trickroom { background: #23506b; }
+.r-physical, .r-special, .r-spread, .r-priority, .r-setup { background: #6b2f2f; }
+.r-pivot, .r-bulky { background: #2f5a3d; }
+.r-weather, .r-terrain { background: #6b5a23; }
+.small-warn { font-size: 13px; margin-top: 10px; }
+.threats li { display: flex; gap: 6px; align-items: flex-start; }
+.threats li > div { display: flex; flex-direction: column; }
+.sug-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 2px; }
+.reason { font-size: 12px; display: flex; gap: 6px; align-items: baseline; }
+.kind { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 0 5px; border-radius: 4px; flex-shrink: 0; }
+.k-rol { background: #3d3566; }
+.k-cobertura { background: #6b2f2f; }
+.k-combo { background: #6b5a23; }
+.k-defensa { background: #2f5a3d; }
+.k-meta { background: var(--line); }
+.scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.scenario { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.scenario small { color: var(--muted); font-size: 11px; }
+.scenario.on { border-color: var(--accent); background: rgba(242,193,78,.12); }

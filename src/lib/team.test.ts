@@ -142,8 +142,31 @@ Ability: Multiscale
     const t = newTeam();
     t.members = [...members, ...t.members.slice(3)];
     expect(sharedWeaknesses(t)).toContain('Ice');
-    const s = suggest(t, DEFAULT_CHECKLIST);
+    const s = suggest(t);
     expect(s.length).toBeGreaterThan(0);
-    expect(s[0].reasons.some((r) => r.includes('Hielo'))).toBe(true);
+    expect(s[0].reasons.some((r) => r.kind === 'defensa' && r.text.includes('Hielo'))).toBe(true);
+  });
+});
+
+describe('roles y combos', () => {
+  it('detecta roles por el set', async () => {
+    const {rolesOf} = await import('./roles');
+    const {members} = importTeam(PASTE);
+    expect(rolesOf(members[0])).toEqual(expect.arrayContaining(['fakeout', 'intimidate', 'pivot']));
+  });
+
+  it('sugiere atacantes de lluvia si el equipo pone lluvia', async () => {
+    const {suggest} = await import('./suggest');
+    const {members} = importTeam(`Pelipper
+Ability: Drizzle
+- Hurricane
+- Tailwind
+- Protect
+- Weather Ball`);
+    const t = newTeam();
+    t.members = [members[0], ...t.members.slice(1)];
+    const s = suggest(t, 40);
+    const rain = s.filter((x) => x.reasons.some((r) => r.kind === 'combo' && r.text.includes('lluvia')));
+    expect(rain.length).toBeGreaterThan(0);
   });
 });

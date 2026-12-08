@@ -2,7 +2,8 @@ import {useState} from 'react';
 import {SPECIES, TYPE_COLORS, TYPE_NAMES, TYPES} from '../lib/data';
 import {runChecklist, type Checklist} from '../lib/checks';
 import type {Species} from '../lib/data';
-import {suggest} from '../lib/suggest';
+import {ROLES} from '../lib/roles';
+import {suggest, teamRoles, teamThreats, type ReasonKind} from '../lib/suggest';
 import {USAGE} from '../lib/usage';
 import {battleForm, calcStats, effectiveness, type Team} from '../lib/team';
 import {PokemonIcon} from './ui';
@@ -11,6 +12,8 @@ const fmt = (m: number) => (m === 0 ? '0' : m === 0.25 ? '¼' : m === 0.5 ? '½'
 const cellClass = (m: number) =>
   m === 0 ? 'imm' : m < 1 ? (m <= 0.25 ? 'res2' : 'res') : m > 1 ? (m >= 4 ? 'weak2' : 'weak') : '';
 
+const KIND_LABEL: Record<ReasonKind, string> = {rol: 'Rol', cobertura: 'Cobertura', combo: 'Combo', defensa: 'Defensa', meta: 'Meta'};
+
 export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}: {
   team: Team;
   checklist: Checklist;
@@ -18,7 +21,9 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}
   onAdd: (s: Species) => void;
   onSpeeds: () => void;
 }) {
-  const suggestions = suggest(team, checklist);
+  const suggestions = suggest(team);
+  const roles = teamRoles(team);
+  const threats = teamThreats(team);
   const full = team.members.every((m) => m.species);
   const [useMega, setUseMega] = useState(true);
   const forms = team.members
@@ -55,16 +60,58 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}
         </ul>
       </section>
 
+      {roles.byMember.length > 0 && (
+        <section className="card">
+          <h3>Roles del equipo</h3>
+          <ul className="roles-list">
+            {roles.byMember.map((m, i) => (
+              <li key={i}>
+                <PokemonIcon name={m.formName} />
+                <b>{m.name}</b>
+                <span className="role-chips">
+                  {m.roles.length ? m.roles.map((r) => <span key={r} className={`role-chip r-${r}`} title={ROLES[r].desc}>{ROLES[r].label}</span>)
+                    : <span className="muted small">Completa su set para ver su rol</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {roles.missing.length > 0
+            ? <p className="warn small-warn">Le falta para un equipo balance: {roles.missing.map((r) => ROLES[r].label).join(', ')}</p>
+            : <p className="good">Tiene todos los roles de un equipo balance.</p>}
+        </section>
+      )}
+
+      {threats.length > 0 && (
+        <section className="card">
+          <h3>Amenazas del meta sin respuesta</h3>
+          <ul className="threats">
+            {threats.map((t) => (
+              <li key={t.id}>
+                <PokemonIcon name={t.form.name} />
+                <div>
+                  <b>{t.form.nameEs}</b> <span className="muted small">{t.usage.toLocaleString('es')} % uso</span>
+                  <span className="small">Nadie de tu equipo le pega supereficaz y él amenaza a {t.threatens.join(', ')}.</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Entre los 40 más usados, con su set más habitual.</p>
+        </section>
+      )}
+
       {suggestions.length > 0 && (
         <section className="card">
-          <h3>Sugerencias {full && <small className="muted">(para sustituir a alguno)</small>}</h3>
+          <h3>Sinergias {full && <small className="muted">(para sustituir a alguno)</small>}</h3>
           <ul className="suggestions">
             {suggestions.map((s) => (
               <li key={s.species.id}>
                 <PokemonIcon name={s.species.name} />
                 <div>
-                  <b>{s.species.nameEs}</b>
-                  {s.reasons.map((r, i) => <span key={i} className="good-text">✓ {r}</span>)}
+                  <div className="sug-head">
+                    <b>{s.species.nameEs}</b>
+                    <span className="role-chips">{s.roles.filter((r) => !['fast', 'slow', 'bulky'].includes(r)).slice(0, 4).map((r) => <span key={r} className={`role-chip r-${r}`}>{ROLES[r].label}</span>)}</span>
+                  </div>
+                  {s.reasons.map((r, i) => <span key={i} className="reason"><span className={`kind k-${r.kind}`}>{KIND_LABEL[r.kind]}</span>{r.text}</span>)}
                   {s.warnings.map((w, i) => <span key={i} className="warn-text">⚠ {w}</span>)}
                 </div>
                 {!full && <button className="btn" onClick={() => onAdd(s.species)}>Añadir</button>}
@@ -72,8 +119,8 @@ export function TeamAnalysis({team, checklist, onEditChecklist, onAdd, onSpeeds}
             ))}
           </ul>
           <p className="hint">
-            Según las debilidades compartidas, las comprobaciones obligatorias que fallan
-            {USAGE.available ? ' y los compañeros más habituales en el meta' : ''}. Se añaden con su set más usado.
+            Roles que faltan, cobertura frente a las amenazas, combos (clima, campo, Espacio Raro, Viento Afín, inmunidad a ataques en área del compañero...)
+            y núcleos defensivos. Se evalúa y se añade con su set más usado{USAGE.available ? '' : ' (sin datos de uso, con el set vacío)'}.
           </p>
         </section>
       )}

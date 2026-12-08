@@ -4,6 +4,15 @@ import {battleForm, calcStat, calcStats, type Team} from '../lib/team';
 import {USAGE, usageLabel} from '../lib/usage';
 import {PokemonIcon} from './ui';
 
+type Scenario = 'normal' | 'myTail' | 'foeTail' | 'foeDrop' | 'tr';
+const SCENARIOS: [Scenario, string, string][] = [
+  ['normal', 'Normal', 'Sin cambios de velocidad'],
+  ['myTail', 'Tengo Viento Afín', 'Tu equipo va al doble de velocidad'],
+  ['foeTail', 'El rival tiene Viento Afín', 'Los rivales van al doble'],
+  ['foeDrop', 'Tras mi Viento Hielo', 'Rivales con −1 (Viento Hielo, Electrotela...)'],
+  ['tr', 'Espacio Raro', 'Se mueve primero el más lento'],
+];
+
 interface Row {
   key: string;
   name: string;
@@ -23,12 +32,14 @@ const mod = (spe: number, stage: number, x2: boolean, scarf: boolean, para: bool
 };
 
 export function Speeds({team}: {team: Team}) {
-  const [myTail, setMyTail] = useState(false);
-  const [myStage, setMyStage] = useState(0);
-  const [foeTail, setFoeTail] = useState(false);
-  const [foeStage, setFoeStage] = useState(0);
+  const [scenario, setScenario] = useState<Scenario>('normal');
+  const [myBoost, setMyBoost] = useState(false);
   const [foeScarf, setFoeScarf] = useState(false);
-  const [trickRoom, setTrickRoom] = useState(false);
+  const myTail = scenario === 'myTail';
+  const foeTail = scenario === 'foeTail';
+  const trickRoom = scenario === 'tr';
+  const myStage = myBoost ? 1 : 0;
+  const foeStage = scenario === 'foeDrop' ? -1 : 0;
   const [query, setQuery] = useState('');
   const [onlyNear, setOnlyNear] = useState(false);
 
@@ -76,33 +87,28 @@ export function Speeds({team}: {team: Team}) {
     return all.filter((r) => r.mine || mine.some((m) => Math.abs(r.spe - m.spe) <= m.spe * 0.1));
   }, [team, myTail, myStage, foeTail, foeStage, foeScarf, trickRoom, query, onlyNear]);
 
-  const stageSelect = (v: number, on: (n: number) => void) => (
-    <select value={v} onChange={(e) => on(Number(e.target.value))}>
-      {[2, 1, 0, -1, -2].map((b) => <option key={b} value={b}>{b > 0 ? `+${b}` : b === 0 ? '±0' : b}</option>)}
-    </select>
-  );
-
   return (
     <div className="speeds">
-      <div className="card speed-controls">
-        <div><b>Mi equipo:</b>
-          <label className="mega-toggle"><input type="checkbox" checked={myTail} onChange={(e) => setMyTail(e.target.checked)} /> Viento Afín</label>
-          {stageSelect(myStage, setMyStage)}
+      <div className="card">
+        <h3>Escenario</h3>
+        <div className="scenarios">
+          {SCENARIOS.map(([id, label, desc]) => (
+            <button key={id} className={`scenario${scenario === id ? ' on' : ''}`} onClick={() => setScenario(id)}>
+              <b>{label}</b><small>{desc}</small>
+            </button>
+          ))}
         </div>
-        <div><b>Rivales:</b>
-          <label className="mega-toggle"><input type="checkbox" checked={foeTail} onChange={(e) => setFoeTail(e.target.checked)} /> Viento Afín</label>
-          {stageSelect(foeStage, setFoeStage)}
-          {USAGE.available && <label className="mega-toggle"><input type="checkbox" checked={foeScarf} onChange={(e) => setFoeScarf(e.target.checked)} /> Con Pañuelo (si lo usan)</label>}
+        <div className="speed-controls">
+          <label className="mega-toggle"><input type="checkbox" checked={myBoost} onChange={(e) => setMyBoost(e.target.checked)} /> Mi equipo con +1 de Velocidad (Danza Dragón, Nitrocarga...)</label>
+          {USAGE.available && <label className="mega-toggle"><input type="checkbox" checked={foeScarf} onChange={(e) => setFoeScarf(e.target.checked)} /> Rivales con Pañuelo Elección (los que suelen llevarlo)</label>}
+          <label className="mega-toggle"><input type="checkbox" checked={onlyNear} onChange={(e) => setOnlyNear(e.target.checked)} /> Solo rivales con velocidad parecida a los míos (±10 %)</label>
+          <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar rival..." />
         </div>
-        <label className="mega-toggle"><input type="checkbox" checked={trickRoom} onChange={(e) => setTrickRoom(e.target.checked)} /> Espacio Raro</label>
-        <label className="mega-toggle"><input type="checkbox" checked={onlyNear} onChange={(e) => setOnlyNear(e.target.checked)} /> Solo rivales cercanos a los míos (±10 %)</label>
-        <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar rival..." />
       </div>
       <p className="hint">
         {USAGE.available
           ? `Rivales: los 50 más usados (${usageLabel()}) con su reparto más común. Si su objeto más usado es una megapiedra, se usa la mega.`
           : 'Aún no hay datos de uso: se muestran todos los Pokémon con velocidad máxima (32 puntos y naturaleza +Vel).'}
-        {' '}Velocidad -1 equivale a Viento Hielo o Electrotela.
       </p>
       <div className="card">
         <table className="speed-list">
