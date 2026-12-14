@@ -438,3 +438,6 @@ a.btn { text-decoration: none; display: inline-block; }
 .my-speed select { padding: 2px 4px; }
 .base-speed tr.my-row td { background: rgba(242,193,78,.14); border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
 .base-mon.me-base { text-decoration: underline dotted var(--accent); }
+.small-switch { margin-bottom: 4px; }
+.small-switch button { padding: 6px 10px; font-size: 12px; }
+.view-switch button:disabled { opacity: .4; cursor: default; }

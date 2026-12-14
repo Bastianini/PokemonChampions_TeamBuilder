@@ -15,6 +15,8 @@ export interface UsagePokemon {
   abilities: [string, number][];
   items: [string, number][];
   moves: [string, number][];
+  /** Naturalezas más usadas (solo en los datos de torneo) */
+  natures?: [string, number][];
   spreads: UsageSpread[];
   teammates: [string, number][];
 }

@@ -330,3 +330,18 @@ Ability: Zero to Hero
     expect(rolesOf(palafin)).toContain('physical');
   });
 });
+
+describe('estadísticas de torneo', () => {
+  it('se calculan a partir de los equipos top de la regulación actual', async () => {
+    const {tournamentUsage} = await import('./tourUsage');
+    const {CURRENT_TEAMS} = await import('./teams');
+    if (CURRENT_TEAMS.length < 10) return; // sin datos descargados
+    const u = tournamentUsage();
+    expect(u.battles).toBe(CURRENT_TEAMS.length);
+    const first = u.pokemon[0];
+    // El % de uso es el % de equipos que lo llevan
+    const real = CURRENT_TEAMS.filter((t) => t.m.some((m) => m.s === first.id)).length;
+    expect(first.usage).toBeCloseTo((real / CURRENT_TEAMS.length) * 100, 0);
+    expect(first.moves.length).toBeGreaterThan(0);
+  });
+});

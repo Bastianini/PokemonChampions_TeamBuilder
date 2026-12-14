@@ -18,7 +18,7 @@ Constructor de equipos para **Pokémon Champions** (VGC, combates dobles), en es
 - **Equipos de torneo parecidos**: equipos top de torneos de Limitless que comparten Pokémon con el tuyo, con enlace y opción de cargarlos.
 - **Amenazas del meta sin respuesta**: Pokémon muy usados a los que nadie de tu equipo pega supereficaz y que amenazan a varios de los tuyos.
 - **Sinergias**: propone Pokémon por rol que falta, cobertura frente a esas amenazas, combos (clima, campo, Espacio Raro, Viento Afín, Sorpresa/redirección + subir stats, inmunidad a los ataques en área del compañero) y núcleos defensivos.
-- **Meta** (tipo Pikalytics): los Pokémon más usados con sus movimientos, objetos, habilidades, repartos de puntos y compañeros habituales. Se puede añadir el set más usado al equipo con un clic.
+- **Meta** (tipo Pikalytics): los Pokémon más usados con sus movimientos, objetos, habilidades, naturalezas, repartos de puntos y compañeros habituales. Dos fuentes: **torneos de la regulación actual** (calculado a partir de los equipos top de Limitless, al día) o **ladder de Smogon** (mensual). Se puede añadir el set más usado al equipo con un clic.
 - **Calculadora de daño** en dobles (ataques en área ×0,75), con clima, campo, crítico, Mano Amiga, pantallas, Compiescolta, cambios de stats, estado y PS actuales. Carga Pokémon de tu equipo o del meta.
 - **Velocidades** de tu equipo intercaladas con las de los 50 más usados (con su reparto más común), por escenarios (normal, con Viento Afín propio o rival, tras Viento Hielo, Espacio Raro), +1 y Pañuelo.
 - **Pokédex** de la regulación actual: buscar por nombre, habilidad o movimiento, filtrar por tipo, ordenar por stats, y ver movimientos, habilidades y megas de cada Pokémon.
