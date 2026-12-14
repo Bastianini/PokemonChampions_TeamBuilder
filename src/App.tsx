@@ -4,6 +4,7 @@ import {exportTeam, importTeam} from './lib/showdown';
 import {useChecklist, useTeams} from './lib/storage';
 import {emptySet, megaFor, newTeam, type PokemonSet, type Team} from './lib/team';
 import {commonSet} from './lib/usage';
+import {dataFreshness} from './lib/freshness';
 import {ChecklistEditor} from './components/ChecklistEditor';
 import {Calculator, calcStateFor, type CalcState} from './components/Calculator';
 import {Meta} from './components/Meta';
@@ -79,7 +80,7 @@ export default function App() {
             <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
-        <span className="reg" title={`Datos del ${DATA.generatedAt}`}>{DATA.regulation}</span>
+        <span className="reg" title={dataFreshness().map((f) => `${f.label}: ${f.value}`).join('\n')}>{DATA.regulation} · datos ⓘ</span>
       </header>
 
       <div className="layout">

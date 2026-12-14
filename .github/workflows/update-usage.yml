@@ -3,8 +3,10 @@
 name: Actualizar datos de uso
 
 on:
+  # Lunes y jueves de madrugada (UTC). GitHub puede saltarse alguna ejecución programada
+  # en horas de mucha carga; con dos por semana, la siguiente la recupera.
   schedule:
-    - cron: '17 5 * * 1'   # cada lunes
+    - cron: '41 3 * * 1,4'
   workflow_dispatch:
   push:
     branches: [main]

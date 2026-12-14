@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ABILITIES, ITEMS, MOVES, NATURES, NEW_IN_REG, SPECIES, SPECIES_LIST, STAT_KEYS, STAT_SHORT, toID, type Species} from '../lib/data';
 import {USAGE, USAGE_BY_ID, usageLabel, type UsagePokemon} from '../lib/usage';
+import {dataFreshness} from '../lib/freshness';
 import {ItemIcon, PokemonIcon, PokemonSprite, TypeBadge} from './ui';
 
 const pct = (n: number) => `${n.toLocaleString('es', {maximumFractionDigits: n < 1 ? 2 : 1})} %`;
@@ -42,6 +43,7 @@ export function Meta({onAddToTeam, onCalc}: {
         <div className="meta-head">
           <input className="text-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar..." />
           <small className="muted">{usageLabel()} · {USAGE.battles?.toLocaleString('es')} combates</small>
+          {dataFreshness().slice(1).map((f) => <small key={f.label} className="muted">{f.label}: {f.value}</small>)}
         </div>
         <ol>
           {list.map((p) => {

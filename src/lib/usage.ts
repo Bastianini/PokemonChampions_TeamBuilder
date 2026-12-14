@@ -21,6 +21,8 @@ export interface UsagePokemon {
 
 export interface Usage {
   available: boolean;
+  /** Día en que se descargaron */
+  fetchedAt?: string;
   source?: string;
   url?: string;
   format?: string;

@@ -5,6 +5,7 @@ import type {Checklist} from '../lib/checks';
 import type {PokemonSet, Team} from '../lib/team';
 import {USAGE} from '../lib/usage';
 import {CURRENT_TEAMS, TEAMS, similarTeams, toSet} from '../lib/teams';
+import {shortDate} from '../lib/freshness';
 import {SPECIES} from '../lib/data';
 import {PokemonIcon} from './ui';
 
@@ -114,7 +115,7 @@ export function SimilarTeamsCard({team, onLoad}: {team: Team; onLoad: (name: str
       )}
       <p className="hint">
         Equipos que quedaron en el top 8 o el mejor cuarto de torneos de {TEAMS.tournaments} torneos de Limitless
-        ({CURRENT_TEAMS.length} equipos de la Reg {TEAMS.currentReg}). Al cargarlos, los puntos de stats son los más usados de cada Pokémon.
+        ({CURRENT_TEAMS.length} equipos de la Reg {TEAMS.currentReg}), actualizados el {shortDate(TEAMS.generatedAt)}. Al cargarlos, los puntos de stats son los más usados de cada Pokémon.
       </p>
     </section>
   );

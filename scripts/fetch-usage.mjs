@@ -118,6 +118,7 @@ pokemon.sort((a, b) => b.usage - a.usage);
 
 const usage = {
   available: true,
+  fetchedAt: new Date().toISOString().slice(0, 10),
   source: 'Smogon / Pokémon Showdown',
   url,
   format,
