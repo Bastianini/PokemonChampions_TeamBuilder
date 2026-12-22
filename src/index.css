@@ -87,7 +87,7 @@ h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: v
 .set-sprite { width: 130px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; }
 .set-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .types-row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.field-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.field-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
 .field-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .static-field { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 14px; min-height: 36px; }
 .moves-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -97,7 +97,7 @@ h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: v
 .sp-total { font-variant-numeric: tabular-nums; color: var(--text); background: var(--panel-2); padding: 2px 8px; border-radius: 6px; }
 .sp-total.full { background: var(--accent); color: #1a1405; }
 .stats { display: flex; flex-direction: column; gap: 6px; }
-.stat-row { display: grid; grid-template-columns: 90px 34px 1fr 52px 40px 70px; gap: 10px; align-items: center; }
+.stat-row { display: grid; grid-template-columns: 128px 34px 1fr 52px 44px 70px; padding: 1px 4px; gap: 10px; align-items: center; }
 .stat-name { font-weight: 600; }
 .stat-name.plus { color: var(--bad); }
 .stat-name.minus { color: #5aa2ef; }
@@ -226,7 +226,7 @@ td.bad { color: var(--bad); font-weight: 700; }
   .set-sprite { width: 100%; min-height: 0; }
   .field-grid { grid-template-columns: 1fr; }
   .moves-grid { grid-template-columns: 1fr; }
-  .stat-row { grid-template-columns: 70px 28px 1fr 46px 36px; gap: 6px; }
+  .stat-row { grid-template-columns: 112px 28px 1fr 46px 40px; gap: 6px; }
   .stat-row .stat-bar { display: none; }
   .team-title { font-size: 18px; }
 }
@@ -441,3 +441,17 @@ a.btn { text-decoration: none; display: inline-block; }
 .small-switch { margin-bottom: 4px; }
 .small-switch button { padding: 6px 10px; font-size: 12px; }
 .view-switch button:disabled { opacity: .4; cursor: default; }
+
+/* ---------- Naturaleza visible ---------- */
+.nat-effect, .nat-effect b { font-size: 12px; }
+.stat-row.nat-plus { background: rgba(239,90,90,.10); border-radius: 6px; }
+.stat-row.nat-minus { background: rgba(90,162,239,.10); border-radius: 6px; }
+.stat-final.plus { color: var(--bad); }
+.stat-final.minus { color: #5aa2ef; }
+.nat-delta { display: block; font-size: 10px; font-weight: 700; line-height: 1; }
+.stat-name { display: flex; align-items: center; gap: 4px; }
+.nat-btns { display: inline-flex; gap: 2px; margin-left: auto; }
+.nat-btn { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1; padding: 0; }
+.nat-btn.up:hover, .nat-btn.up.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+.nat-btn.down:hover, .nat-btn.down.on { background: #5aa2ef; border-color: #5aa2ef; color: #fff; }
+.nature-pending { color: var(--accent); margin: 0 0 6px; }
